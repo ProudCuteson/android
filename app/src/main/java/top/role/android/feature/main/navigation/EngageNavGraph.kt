@@ -48,8 +48,6 @@ import top.role.android.feature.market.order.MarketOrderListViewModel
 import top.role.android.feature.market.order.MarketOrderListViewModelFactory
 import top.role.android.feature.market.order.detail.MarketOrderDetailScreen
 import top.role.android.feature.market.order.detail.MarketOrderDetailViewModel
-import androidx.compose.runtime.remember
-import top.role.android.core.data.note.NoteAdoptionLocalRepository
 
 fun NavGraphBuilder.engageNavGraph(
     navController: NavHostController,
@@ -670,27 +668,6 @@ fun NavGraphBuilder.engageNavGraph(
             },
 
             onRetry = marketOrderDetailViewModel::retry,
-        )
-    }
-
-
-    /*
-     * ================================================================
-     * Note Adoption
-     * ================================================================
-     */
-    composable(NoteAdoptionRoute.route) {
-
-        NoteAdoptionScreen(
-            guestLocalOwnerId = dependencies.localOwnerUserId,
-            authState = dependencies.authState,
-            repository = dependencies.noteAdoptionLocalRepository,
-            onLogin = onLogin,
-            onRetry = onRetryAuth,
-            onReSignIn = onReSignIn,
-            onBack = {
-                navController.popBackStack()
-            },
         )
     }
 

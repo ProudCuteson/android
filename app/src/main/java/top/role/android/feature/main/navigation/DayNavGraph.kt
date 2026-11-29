@@ -74,8 +74,8 @@ fun NavGraphBuilder.dayNavGraph(
 
         if (dayKey != null) {
             NoteEditorRoute(
-                localOwnerUserId = dependencies.localOwnerUserId,
-                noteLocalRepository = dependencies.noteLocalRepository,
+                localRoomId = dependencies.activeLocalRoomId,
+                localNoteRepository = dependencies.localNoteRepository,
                 noteAiRemoteDataSource = dependencies.noteAiRemoteDataSource,
                 imageRepository = dependencies.imageRepository,
                 noteImageService = dependencies.noteImageService,
@@ -89,17 +89,17 @@ fun NavGraphBuilder.dayNavGraph(
     composable(
         route = NoteEditorNavRoute.route,
     ) { backStackEntry ->
-        val localKey = backStackEntry.arguments
+        val localNoteId = backStackEntry.arguments
             ?.getString(NoteEditorNavRoute.localKeyArg)
 
-        if (localKey != null) {
+        if (localNoteId != null) {
             NoteEditorRoute(
-                localOwnerUserId = dependencies.localOwnerUserId,
-                noteLocalRepository = dependencies.noteLocalRepository,
+                localRoomId = dependencies.activeLocalRoomId,
+                localNoteRepository = dependencies.localNoteRepository,
                 noteAiRemoteDataSource = dependencies.noteAiRemoteDataSource,
                 noteImageService = dependencies.noteImageService,
                 imageRepository = dependencies.imageRepository,
-                initialLocalKey = localKey,
+                initialLocalNoteId = localNoteId,
                 initialDayKey = null,
                 openAsDayOnly = false,
                 onBack = { navController.popBackStack() },
@@ -111,8 +111,8 @@ fun NavGraphBuilder.dayNavGraph(
         route = NoteLibraryRoute.route,
     ) {
         NoteLibraryScreen(
-            localOwnerUserId = dependencies.localOwnerUserId,
-            noteLocalRepository = dependencies.noteLocalRepository,
+            localRoomId = dependencies.activeLocalRoomId,
+            localNoteRepository = dependencies.localNoteRepository,
             onBack = { navController.popBackStack() },
             onOpenNote = { localKey ->
                 navController.navigate(NoteEditorNavRoute.createRoute(localKey = localKey))
@@ -148,11 +148,11 @@ fun NavGraphBuilder.dayNavGraph(
 
         val writer = remember(
             context,
-            dependencies.noteLocalRepository,
+            dependencies.localNoteRepository,
         ) {
             SecretHintNoteWriter(
                 context = context,
-                notes = dependencies.noteLocalRepository,
+                notes = dependencies.localNoteRepository,
             )
         }
 
@@ -162,7 +162,7 @@ fun NavGraphBuilder.dayNavGraph(
             },
             onSave = { draft ->
                 writer.append(
-                    localOwnerUserId = dependencies.localOwnerUserId,
+                    localRoomId = dependencies.activeLocalRoomId,
                     draft = draft,
                 )
             },
@@ -177,8 +177,8 @@ fun NavGraphBuilder.dayNavGraph(
 
         if (dayKey != null) {
             NoteEditorRoute(
-                localOwnerUserId = dependencies.localOwnerUserId,
-                noteLocalRepository = dependencies.noteLocalRepository,
+                localRoomId = dependencies.activeLocalRoomId,
+                localNoteRepository = dependencies.localNoteRepository,
                 noteAiRemoteDataSource = dependencies.noteAiRemoteDataSource,
                 noteImageService = dependencies.noteImageService,
                 imageRepository = dependencies.imageRepository,
@@ -193,8 +193,8 @@ fun NavGraphBuilder.dayNavGraph(
         route = NoteNewRoute.route,
     ) {
         NoteEditorRoute(
-            localOwnerUserId = dependencies.localOwnerUserId,
-            noteLocalRepository = dependencies.noteLocalRepository,
+            localRoomId = dependencies.activeLocalRoomId,
+            localNoteRepository = dependencies.localNoteRepository,
             noteAiRemoteDataSource = dependencies.noteAiRemoteDataSource,
             noteImageService = dependencies.noteImageService,
             imageRepository = dependencies.imageRepository,

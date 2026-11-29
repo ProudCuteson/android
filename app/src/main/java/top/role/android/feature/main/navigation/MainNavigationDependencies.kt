@@ -10,9 +10,8 @@ import top.role.android.feature.entity.EntityDetailRepository
 import top.role.android.feature.reading.DocDetailRepository
 import top.role.android.feature.slide.SlideDetailRepository
 import top.role.android.feature.topic.TopicDetailRepository
-import top.role.android.core.data.note.NoteLocalRepository
-import top.role.android.core.data.image.NoteImageService
-import top.role.android.core.data.note.NoteAdoptionLocalRepository
+import top.role.android.core.database.note.repository.LocalNoteRepository
+import top.role.android.core.data.note.NoteImageService
 import top.role.android.core.data.note.ai.NoteAiRemoteDataSource
 import top.role.android.core.payment.WechatPayLauncher
 import top.role.android.feature.account.AccountRepository
@@ -39,10 +38,10 @@ import top.role.android.feature.entity.service.EntityServiceRepository
 import top.role.android.core.asset.AssetUploadService
 
 data class MainNavigationDependencies(
-    val localOwnerUserId: String,
+    val activeLocalRoomId: String,
     val authState: AuthState,
     val remoteOnline: Boolean,
-    val noteLocalRepository: NoteLocalRepository,
+    val localNoteRepository: LocalNoteRepository,
     val noteAiRemoteDataSource:NoteAiRemoteDataSource,
     val noteImageService: NoteImageService,
     val imageRepository: ImageRepository,
@@ -73,7 +72,6 @@ data class MainNavigationDependencies(
     val accountRepository: AccountRepository,
     val accountPasswordRepository: AccountPasswordRepository,
     val creditsRepository: CreditsRepository,
-    val noteAdoptionLocalRepository: NoteAdoptionLocalRepository,
     val bannerRepository: BannerRepository,
     val entityServiceRepository: EntityServiceRepository,
     val contentPickerRepository: ContentPickerRepository,

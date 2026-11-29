@@ -49,15 +49,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import top.role.android.core.data.note.NoteLocalRepository
 import top.role.android.core.database.note.LocalNoteEntity
 import top.role.android.core.database.note.effectiveRemoteStatus
+import top.role.android.core.database.note.repository.LocalNoteRepository
 import top.role.android.core.model.note.NoteRemoteStatus
 
 @Composable
 fun NoteLibraryScreen(
-    localOwnerUserId: String,
-    noteLocalRepository: NoteLocalRepository,
+    localRoomId: string,
+    localNoteRepository: LocalNoteRepository,
     onBack: () -> Unit,
     onOpenNote: (String) -> Unit,
     onCreateNote: () -> Unit,

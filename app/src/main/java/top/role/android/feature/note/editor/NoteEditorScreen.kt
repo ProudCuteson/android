@@ -59,9 +59,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+
+import top.role.android.core.database.note.repository.LocalNoteRepository
+
 import top.role.android.core.data.image.ImageRepository
-import top.role.android.core.data.image.NoteImageService
-import top.role.android.core.data.note.NoteLocalRepository
+import top.role.android.core.data.note.NoteImageService
 import top.role.android.core.data.note.ai.NoteAiMode
 import top.role.android.core.data.note.ai.NoteAiRemoteDataSource
 import top.role.android.core.model.note.NoteRemoteStatus
@@ -73,29 +75,32 @@ import top.role.android.feature.note.editor.richtext.RichTextEditorState
 import top.role.android.feature.note.editor.richtext.RichTextToolbar
 import top.role.android.feature.note.editor.richtext.RichTextReadingView
 
+
 @Composable
 fun NoteEditorRoute(
-    localOwnerUserId: String,
-    noteLocalRepository: NoteLocalRepository,
+    localRoomId: String,
+    localNoteRepository: LocalNoteRepository,
     noteAiRemoteDataSource: NoteAiRemoteDataSource,
     noteImageService: NoteImageService,
     imageRepository: ImageRepository,
-    initialLocalKey: String? = null,
+
+    initialLocalNoteId: String? = null,
     initialDayKey: String? = null,
     openAsDayOnly: Boolean = false,
     createAsNormal: Boolean = false,
     createAsDated: Boolean = false,
     onBack: () -> Unit,
 ) {
+
     val viewModel: NoteEditorViewModel =
         viewModel(
             factory = NoteEditorViewModelFactory(
-                localOwnerUserId = localOwnerUserId,
-                noteLocalRepository = noteLocalRepository,
+                localRoomId = localRoomId,
+                localNoteRepository = localNoteRepository,
                 noteAiRemoteDataSource = noteAiRemoteDataSource,
                 noteImageService = noteImageService,
                 imageRepository = imageRepository,
-                initialLocalKey = initialLocalKey,
+                initialLocalNoteId = initialLocalNoteId,
                 initialDayKey = initialDayKey,
                 openAsDayOnly = openAsDayOnly,
                 createAsNormal = createAsNormal,
@@ -170,7 +175,9 @@ fun NoteEditorScreen(
     onBack: () -> Unit,
     onSetDayKey: (String?) -> Unit,
 ) {
-    var showConflictDialog by remember { mutableStateOf(false) }
+    var showConflictDialog by remember {
+        mutableStateOf(false)
+    }
     val hasConflict = state.syncState == NoteSyncState.Conflict
     val canResolveConflict = hasConflict && state.conflict != null
 
@@ -186,12 +193,15 @@ fun NoteEditorScreen(
     // One editor session per note/editing entry or explicit AI text replacement.
     // Room auto-save changes do not recreate TextFieldState and disturb IME/selection.
     val richEditor = remember(
-        state.localKey,
+        state.localNoteId,
         state.editorResetVersion,
         state.isEditing,
     ) {
         RichTextEditorState(
-            localEditorContent(state.contentJson, state.text)
+            localEditorContent(
+                state.contentJson,
+                state.text
+            )
         )
     }
 
@@ -331,7 +341,7 @@ fun NoteEditorScreen(
                 }
             }
             // fatal load error。 Archived / Conflict 都可能 canEdit=false，不用 canEdit 判断错误页。
-            state.errorMessage != null && state.localKey == null -> {
+            state.errorMessage != null && state.localNoteId == null -> {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -501,7 +511,7 @@ private fun NoteReadingContent(
             Spacer(Modifier.height(18.dp))
 
             val content = remember(
-                state.localKey,
+                state.localNoteId,
                 state.contentJson,
                 state.text,
             ) {

@@ -43,15 +43,9 @@ class ImageRepositoryImpl(
             remoteDataSource
                 .createUploadAuth(
                     scene = scene,
-
-                    mime =
-                        sourceInfo.mime,
-
-                    bytes =
-                        sourceInfo.bytes,
-
-                    fileName =
-                        sourceInfo.fileName,
+                    mime = sourceInfo.mime,
+                    bytes = sourceInfo.bytes,
+                    fileName = sourceInfo.fileName,
                 )
 
         check(

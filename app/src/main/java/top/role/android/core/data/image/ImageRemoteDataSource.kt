@@ -17,31 +17,18 @@ interface ImageRemoteDataSource {
 
     suspend fun recordUpload(
         scene: MobileImageScene,
-
         objectKey: String,
-
         providerPath: String?,
-
         folderPath: String?,
-
         fileName: String?,
-
         mime: String,
-
         width: Int?,
-
         height: Int?,
-
         bytes: Long?,
-
         bucket: String?,
-
         region: String?,
-
         endpoint: String?,
-
         cdnUrl: String?,
-
         originUrl: String?,
     ): MobileImageAsset
 

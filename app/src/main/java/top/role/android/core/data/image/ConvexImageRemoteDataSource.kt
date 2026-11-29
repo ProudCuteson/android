@@ -21,47 +21,23 @@ class ConvexImageRemoteDataSource(
         bytes: Long,
         fileName: String?,
     ): MobileImageUploadAuth {
-        val args =
-            buildMap<String, Any?> {
-                put(
-                    "scene",
-                    scene.rawValue,
-                )
+        val args = buildMap<String, Any?> {
+            put("scene", scene.rawValue)
+            put("mime", mime)
+            put("bytes", bytes.toDouble())
+            fileName
+                ?.takeIf {
+                    it.isNotBlank()
+                }
+                ?.let {
+                    put("fileName", it)
+                }
+        }
 
-                put(
-                    "mime",
-                    mime,
-                )
-
-                /*
-                 * Convex v.number()
-                 * transport 统一使用 Double。
-                 */
-                put(
-                    "bytes",
-                    bytes.toDouble(),
-                )
-
-                fileName
-                    ?.takeIf {
-                        it.isNotBlank()
-                    }
-                    ?.let {
-                        put(
-                            "fileName",
-                            it,
-                        )
-                    }
-            }
-
-        val remote =
-            convexClient.action<RemoteImageUploadAuth>(
-                name =
-                    "mobile/android/image:createMobileImageUploadAuth",
-
-                args =
-                    args,
-            )
+        val remote = convexClient.action<RemoteImageUploadAuth>(
+            name = "mobile/android/image:createMobileImageUploadAuth",
+            args = args,
+        )
 
         return remote.toDomain()
     }

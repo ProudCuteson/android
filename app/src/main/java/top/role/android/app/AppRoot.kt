@@ -28,7 +28,10 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
+
 import top.role.android.core.auth.AuthState
+import top.role.android.core.database.note.repository.LocalNoteRepository
+
 import top.role.android.app.navigation.InAppBrowserRoute
 import top.role.android.feature.auth.SignInScreen
 import top.role.android.feature.auth.SignInViewModel
@@ -54,6 +57,7 @@ fun AppRoot(
             sessionStorage = appContainer.sessionStorage,
             convexClient = appContainer.convexClient,
             authRepository = appContainer.authRepository,
+            localRoomRepository = appContainer.localRoomRepository,
         ),
     )
 
@@ -61,13 +65,22 @@ fun AppRoot(
         .authState
         .collectAsStateWithLifecycle()
 
-    val localOwnerUserId by sessionViewModel
-        .localOwnerUserId
+    val activeLocalRoomId by sessionViewModel
+        .activeLocalRoomId
         .collectAsStateWithLifecycle()
 
-    var showRemoteSignIn by rememberSaveable {
-        mutableStateOf(false)
+    if (activeLocalRoomId == null) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+            CircularProgressIndicator()
+        }
+
+        return
     }
+
+    val resolvedLocalRoomId =  requireNotNull(activeLocalRoomId)
 
     // MARK: Preferences
 
@@ -278,11 +291,11 @@ fun AppRoot(
 
         MainScreen(
             // Identity
-            localOwnerUserId = resolvedLocalOwnerUserId,
+            activeLocalRoomId = resolvedLocalRoomId,
             authState = authState,
             remoteOnline = isOnline,
             // Note
-            noteLocalRepository = appContainer.noteLocalRepository,
+            localNoteRepository = appContainer.localNoteRepository,
             noteAiRemoteDataSource = appContainer.noteAiRemoteDataSource,
             noteImageService = appContainer.noteImageService,
             imageRepository = appContainer.imageRepository,
@@ -324,7 +337,6 @@ fun AppRoot(
             onWeekStartChange = appPreferencesViewModel::setWeekStart,
             creditsRepository = appContainer.creditsRepository,
 
-            noteAdoptionLocalRepository = appContainer.noteAdoptionLocalRepository,
             bannerRepository = appContainer.bannerRepository,
             entityServiceRepository = appContainer.entityServiceRepository,
             contentPickerRepository = appContainer.contentPickerRepository,

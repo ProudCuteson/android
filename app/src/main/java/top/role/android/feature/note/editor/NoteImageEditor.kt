@@ -33,13 +33,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import top.role.android.core.model.image.NoteImageUploadState
 import top.role.android.core.ui.imageviewer.PreviewableImage
 
 data class NoteEditorImageUi(
     val localImageKey: String,
     val imageId: String?,
     val displayUrl: String?,
-    val uploadState: String,
+    val uploadState: NoteImageUploadState,
     val uploadError: String?,
 )
 
@@ -118,6 +119,7 @@ fun NoteImageEditor(
     }
 }
 
+
 @Composable
 private fun NoteImageEditorItem(
     image: NoteEditorImageUi,
@@ -142,7 +144,6 @@ private fun NoteImageEditorItem(
                     contentScale = ContentScale.Crop,
                 )
             } else {
-
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -158,14 +159,11 @@ private fun NoteImageEditorItem(
                 }
             }
 
-            if (image.uploadState == "uploading") {
+            if (image.uploadState == NoteImageUploadState.Uploading) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(
-                                alpha = 0.28f,
-                            )
-                        ),
+                        .background(Color.Black.copy(alpha = 0.28f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     CircularProgressIndicator(
@@ -176,7 +174,9 @@ private fun NoteImageEditorItem(
 
             IconButton(
                 onClick = onRemoveImage,
-                modifier = Modifier.align(Alignment.TopEnd).size(36.dp),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(36.dp),
             ) {
                 Icon(
                     imageVector = Icons.Default.Delete,
@@ -187,7 +187,7 @@ private fun NoteImageEditorItem(
         }
 
         when (image.uploadState) {
-            "local" -> {
+            NoteImageUploadState.Pending -> {
                 Text(
                     text = "等待上传",
                     style = MaterialTheme.typography.labelSmall,
@@ -195,7 +195,7 @@ private fun NoteImageEditorItem(
                 )
             }
 
-            "uploading" -> {
+            NoteImageUploadState.Uploading -> {
                 Text(
                     text = "上传中",
                     style = MaterialTheme.typography.labelSmall,
@@ -203,7 +203,7 @@ private fun NoteImageEditorItem(
                 )
             }
 
-            "failed" -> {
+            NoteImageUploadState.Failed -> {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
@@ -214,24 +214,22 @@ private fun NoteImageEditorItem(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = null,
                         )
-                        Text(
-                            text = "重试",
-                        )
+                        Text(text = "重试")
                     }
 
                     image.uploadError
-                    ?.takeIf {it.isNotBlank()}
-                    ?.let { error ->
-                        Text(
-                            text = error,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { error ->
+                            Text(
+                                text = error,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                 }
             }
 
-            "uploaded" -> {
+            NoteImageUploadState.Uploaded -> {
                 Text(
                     text = "已上传",
                     style = MaterialTheme.typography.labelSmall,

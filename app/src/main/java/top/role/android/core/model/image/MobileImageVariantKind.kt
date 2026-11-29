@@ -23,6 +23,10 @@ enum class MobileImageVariantKind(
         rawValue = "hero",
     ),
 
+    Preview(
+        rawValue = "preview"
+    ),
+
     Original(
         rawValue = "original",
     );

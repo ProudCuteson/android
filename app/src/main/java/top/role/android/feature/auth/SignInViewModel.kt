@@ -1,5 +1,3 @@
-// Todo: 登录不同账户时，目前 saveSession() 会直接覆盖 USER_ID。这个涉及 Local Identity 的迁移，我们放到第二阶段，不在这次处理
-
 package top.role.android.feature.auth
 
 import androidx.lifecycle.ViewModel

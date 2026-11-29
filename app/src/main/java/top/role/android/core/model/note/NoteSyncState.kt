@@ -3,19 +3,18 @@ package top.role.android.core.model.note
 enum class NoteSyncState(
     val rawValue: String,
 ) {
-    Synced("synced"),
+    LocalOnly("localOnly"),
     Pending("pending"),
     Syncing("syncing"),
-    Waiting("waiting"),
-    Conflict("conflict");
+    Synced("synced"),
+    Conflict("conflict"),
+    Failed("failed");
 
     companion object {
-        fun fromRaw(
-            value: String?,
-        ): NoteSyncState {
+        fun fromRaw(value: String?): NoteSyncState {
             return entries.firstOrNull {
                 it.rawValue == value
-            } ?: Pending
+            } ?: LocalOnly
         }
     }
 }

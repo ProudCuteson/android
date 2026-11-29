@@ -3,8 +3,7 @@ package top.role.android.feature.day
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import top.role.android.core.data.image.NoteImageService
-import top.role.android.core.data.note.NoteLocalRepository
+import top.role.android.core.data.note.NoteImageService
 
 class DayHomeViewModelFactory(
     private val localOwnerUserId: String,

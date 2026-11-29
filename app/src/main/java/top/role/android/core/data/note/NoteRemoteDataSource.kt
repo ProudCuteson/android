@@ -1,188 +1,199 @@
 package top.role.android.core.data.note
 
-import kotlinx.serialization.json.JsonElement
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import top.role.android.core.convex.ConvexMobileClient
-import top.role.android.core.model.note.NotePullCheckpoint
+import top.role.android.core.data.note.remote.RemoteNoteFullPullResponse
+import top.role.android.core.data.note.remote.RemoteNoteLifecycleResponse
+import top.role.android.core.data.note.remote.RemoteNotePushRequest
+import top.role.android.core.data.note.remote.RemoteNotePushResponse
+import top.role.android.core.data.note.remote.RemoteNotePullResponse
+import top.role.android.core.data.note.remote.toRemoteRequest
 import top.role.android.core.model.note.PersistedNoteSyncSnapshot
-import top.role.android.core.model.note.PullNoteChangesResponse
-import top.role.android.core.model.note.UpsertNoteResponse
-import top.role.android.core.model.note.LifecycleNoteResponse
-import top.role.android.core.model.note.content.NoteContentCodec
 
 class NoteRemoteDataSource(
-    private val convexClient:
-    ConvexMobileClient,
+    private val convexClient: ConvexMobileClient,
 ) {
 
+    // MARK: - JSON
+
+    private val json = Json {
+        encodeDefaults = true
+        explicitNulls = false
+    }
+
+    // MARK: - Initial Full Pull
+
+    suspend fun pullNotes(): Result<RemoteNoteFullPullResponse> {
+
+        return convexClient
+            .subscribe<RemoteNoteFullPullResponse>(
+                name = "mobile/android/note/native/pull:pullNotes",
+                args = emptyMap(),
+            )
+            .first()
+    }
+
+    // MARK: - Pull Change
+
     suspend fun pullNoteChanges(
-        checkpoint: NotePullCheckpoint? = null,
+        checkpoint: Double? = null,
+        snapshotAt: Double? = null,
         cursor: String? = null,
         limit: Int = 100,
-    ): Result<PullNoteChangesResponse> {
+    ): Result<RemoteNotePullResponse> {
+
         val args = buildMap<String, Any?> {
-            if (checkpoint != null) {
-                put( "checkpoint", mapOf(
-                        "kind" to  checkpoint.kind,
-                        "value" to  checkpoint.value,
-                    ),
-                )
+
+            checkpoint?.let {
+                put("checkpoint", it)
             }
 
-            if (cursor != null) {
-                put("cursor", cursor)
+            snapshotAt?.let {
+                put("snapshotAt", it)
+            }
+
+            cursor?.let {
+                put("cursor", it)
+            }
+
+            require(limit in 1..100) {
+                "NOTE_PULL_LIMIT_INVALID"
             }
 
             put("limit", limit.toDouble())
         }
 
         return convexClient
-            .subscribe<PullNoteChangesResponse>(
-                "mobile/ios/note/native/pull:pullNoteChanges",
-                args,
+            .subscribe<RemoteNotePullResponse>(
+                name = "mobile/android/note/native/pull:pullNoteChanges",
+                args = args,
             )
             .first()
     }
 
+    // MARK: - Push
+
     suspend fun upsertNote(
         snapshot: PersistedNoteSyncSnapshot,
-    ): Result<UpsertNoteResponse> {
+    ): Result<RemoteNotePushResponse> {
+
         return runCatching {
-            val args =  buildMap<String, Any?> {
-                put(
-                    "requestId",
-                    snapshot.requestId,
-                )
 
-                if (snapshot.noteId != null) {
-                    put(
-                        "noteId",
-                        snapshot.noteId,
-                    )
-                }
+            // 1. Snapshot -> Remote Request
+            val request = snapshot.toRemoteRequest()
 
-                put(
-                    "clientKey",
-                    snapshot.clientKey,
-                )
+            // 2. Remote Request -> Convex Arguments
+            val args = request.toConvexArgs()
 
-                if ( snapshot.baseVersion != null ) {
-                    put(
-                        "baseVersion",
-                        snapshot.baseVersion.toDouble(),
-                    )
-                }
-
-                if (snapshot.dayKey != null ) {
-                    put(
-                        "dayKey",
-                        snapshot.dayKey,
-                    )
-                }
-
-                put(
-                    "onlyDay",
-                    snapshot.onlyDay,
-                )
-
-                put(
-                    "title",
-                    snapshot.title,
-                )
-
-                put(
-                    "content",
-                    (
-                            snapshot.content
-                                ?: NoteContentCodec.fromPlainText(snapshot.text)
-                            ).toConvexArg(),
-                )
-
-            }
-
-            convexClient
-                .mutation<UpsertNoteResponse>(
-                    "mobile/ios/note/native/upsert:upsertNote",
-                    args,
-                )
-        }
-    }
-
-    suspend fun setPinned(
-        noteId: String,
-        pinned: Boolean,
-    ): Result<JsonElement> {
-        return runCatching {
-            convexClient.mutation<JsonElement>(
-                "mobile/ios/note/native/upsert:setPinned",
-                mapOf(
-                    "noteId" to noteId,
-                    "pinned" to pinned,
-                ),
+            // 3. Android Native Push API
+            convexClient.mutation<RemoteNotePushResponse>(
+                name = "mobile/android/note/native/push:upsertNote",
+                args = args,
             )
         }
     }
 
+    // MARK: - Lifecycle
+
     suspend fun archiveNote(
         noteId: String,
-    ): Result<LifecycleNoteResponse> {
+    ): Result<RemoteNoteLifecycleResponse> {
+
         return mutateLifecycle(
-            functionName = "mobile/ios/note/native/lifecycle:archiveNote",
+            functionName =
+                "mobile/android/note/native/lifecycle:archiveNote",
             noteId = noteId,
         )
     }
 
     suspend fun restoreNote(
         noteId: String,
-    ): Result<LifecycleNoteResponse> {
+    ): Result<RemoteNoteLifecycleResponse> {
+
         return mutateLifecycle(
-            functionName = "mobile/ios/note/native/lifecycle:restoreNote",
+            functionName =
+                "mobile/android/note/native/lifecycle:restoreNote",
             noteId = noteId,
         )
     }
 
     suspend fun softDeleteNote(
         noteId: String,
-    ): Result<LifecycleNoteResponse> {
+    ): Result<RemoteNoteLifecycleResponse> {
+
         return mutateLifecycle(
-            functionName = "mobile/ios/note/native/lifecycle:softDeleteNote",
-            noteId = noteId
+            functionName =
+                "mobile/android/note/native/lifecycle:softDeleteNote",
+            noteId = noteId,
         )
-    }
-
-    private fun JsonElement.toConvexArg(): Any? = when (this) {
-        is JsonObject -> entries.associate { (key, value) ->
-            key to value.toConvexArg()
-        }
-
-        is JsonArray -> map { it.toConvexArg() }
-
-        JsonNull -> null
-
-        is JsonPrimitive -> when {
-            isString -> content
-            booleanOrNull != null -> booleanOrNull
-            else -> doubleOrNull
-                ?: error("Unsupported JSON number: $content")
-        }
     }
 
     private suspend fun mutateLifecycle(
         functionName: String,
         noteId: String,
-    ): Result<LifecycleNoteResponse> {
+    ): Result<RemoteNoteLifecycleResponse> {
+
+        require(noteId.isNotBlank()) {
+            "NOTE_ID_REQUIRED"
+        }
+
         return runCatching {
-            convexClient.mutation<LifecycleNoteResponse>(
-                functionName,
-                mapOf("noteId" to noteId),
+
+            convexClient.mutation<RemoteNoteLifecycleResponse>(
+                name = functionName,
+                args = mapOf(
+                    "noteId" to noteId,
+                ),
             )
         }
     }
 
+    // MARK: - Convex Serialization
+
+    private fun RemoteNotePushRequest.toConvexArgs(): Map<String, Any?> {
+
+        val element = json.encodeToJsonElement(
+            RemoteNotePushRequest.serializer(),
+            this,
+        )
+
+        return element.toConvexArg() as Map<String, Any?>
+    }
+
+    private fun JsonElement.toConvexArg(): Any? =
+        when (this) {
+
+            is JsonObject -> {
+                entries.associate { (key, value) ->
+                    key to value.toConvexArg()
+                }
+            }
+
+            is JsonArray -> {
+                map { it.toConvexArg() }
+            }
+
+            JsonNull -> null
+
+            is JsonPrimitive -> when {
+                isString -> content
+
+                booleanOrNull != null ->
+                    booleanOrNull
+
+                else ->
+                    doubleOrNull
+                        ?: error(
+                            "Unsupported JSON number: $content"
+                        )
+            }
+        }
 }

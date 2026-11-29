@@ -25,21 +25,6 @@ object RichTextContentMapper {
     fun plainText(content: BlockContent): String =
         content.lines.joinToString("\n") { line -> line.runs.joinToString("") { it.text } }
 
-    fun sample(): BlockContent = BlockContent(
-        v = 1,
-        lines = listOf(
-            BlockLine(id = UUID.randomUUID().toString(), runs = listOf(
-                BlockRun(id = UUID.randomUUID().toString(), text = "今天是美好的一天。"),
-            )),
-            BlockLine(id = UUID.randomUUID().toString(), runs = listOf(
-                BlockRun(id = UUID.randomUUID().toString(), text = "选中文字设置格式；光标状态可指定后续输入格式。"),
-            )),
-            BlockLine(id = UUID.randomUUID().toString(), runs = listOf(
-                BlockRun(id = UUID.randomUUID().toString(), text = "测试中文输入、换行、标题、列表与对齐。"),
-            )),
-        ),
-    )
-
     /** Import each independent property separately to keep toggle operations non-destructive. */
     fun importInlineStyles(field: TextFieldState, content: BlockContent) {
         var lineStart = 0

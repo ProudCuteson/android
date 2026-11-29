@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import top.role.android.core.auth.AuthState
-import top.role.android.core.data.note.NoteAdoptionLocalRepository
 
 class NoteAdoptionViewModel(
     private val guestLocalOwnerId: String,

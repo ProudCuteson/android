@@ -3,18 +3,18 @@ package top.role.android.feature.note.templates.hint
 import android.content.Context
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import top.role.android.core.data.note.NoteLocalRepository
-import top.role.android.core.database.note.LocalNoteEntity
 import top.role.android.core.model.note.NoteRemoteStatus
 import top.role.android.core.model.note.NoteSyncState
 import top.role.android.core.model.note.content.NoteContentCodec
+import top.role.android.core.database.note.entity.LocalNoteEntity
+import top.role.android.core.database.note.repository.LocalNoteRepository
 
 /**
  * 只维护场景入口到普通 Note 的本地引用；内容写入、版本与同步使用现有 Repository。
  */
 class SecretHintNoteWriter(
     context: Context,
-    private val notes: NoteLocalRepository,
+    private val notes: LocalNoteRepository,
 ) {
     private val preferences = context.applicationContext.getSharedPreferences(
         "note_scene_targets", Context.MODE_PRIVATE

@@ -27,9 +27,8 @@ import top.role.android.core.payment.WechatPayLauncher
 import top.role.android.core.preferences.AppAppearance
 import top.role.android.core.preferences.WeekStart
 import top.role.android.core.data.image.ImageRepository
-import top.role.android.core.data.image.NoteImageService
-import top.role.android.core.data.note.NoteAdoptionLocalRepository
-import top.role.android.core.data.note.NoteLocalRepository
+import top.role.android.core.data.note.NoteImageService
+import top.role.android.core.database.note.repository.LocalNoteRepository
 import top.role.android.core.data.note.ai.NoteAiRemoteDataSource
 import top.role.android.core.model.space.SpaceListMode
 
@@ -70,11 +69,11 @@ import top.role.android.feature.entity.service.EntityServiceRepository
 
 @Composable
 fun MainScreen(
-    localOwnerUserId: String,
+    activeLocalRoomId: String,
     authState: AuthState,
     remoteOnline: Boolean,
 
-    noteLocalRepository: NoteLocalRepository,
+    localNoteRepository: LocalNoteRepository,
     noteAiRemoteDataSource: NoteAiRemoteDataSource,
     noteImageService: NoteImageService,
     imageRepository: ImageRepository,
@@ -110,7 +109,6 @@ fun MainScreen(
     accountRepository: AccountRepository,
     accountPasswordRepository: AccountPasswordRepository,
     creditsRepository: CreditsRepository,
-    noteAdoptionLocalRepository: NoteAdoptionLocalRepository,
     bannerRepository: BannerRepository,
     entityServiceRepository: EntityServiceRepository,
     contentPickerRepository: ContentPickerRepository,
@@ -149,10 +147,10 @@ fun MainScreen(
 
     val adoptionCount by remember(
         noteAdoptionLocalRepository,
-        localOwnerUserId,
+        activeLocalRoomId,
     ) {
         noteAdoptionLocalRepository
-            .observeUnclaimedNotes(localOwnerUserId)
+            .observeUnclaimedNotes(activeLocalRoomId)
             .map { it.size }
     }.collectAsStateWithLifecycle(initialValue = 0)
 
@@ -170,11 +168,11 @@ fun MainScreen(
 
     val navigationDependencies =
         remember(
-            localOwnerUserId,
+            activeLocalRoomId,
             authState,
             remoteOnline,
 
-            noteLocalRepository,
+            localNoteRepository,
             noteAiRemoteDataSource,
             noteImageService,
             imageRepository,
@@ -211,7 +209,6 @@ fun MainScreen(
             accountPasswordRepository,
             creditsRepository,
 
-            noteAdoptionLocalRepository,
             bannerRepository,
 
             entityServiceRepository,
@@ -220,11 +217,11 @@ fun MainScreen(
 
         ) {
             MainNavigationDependencies(
-                localOwnerUserId = localOwnerUserId,
+                activeLocalRoomId = activeLocalRoomId,
                 authState = authState,
                 remoteOnline = remoteOnline,
 
-                noteLocalRepository = noteLocalRepository,
+                localNoteRepository = localNoteRepository,
                 noteAiRemoteDataSource = noteAiRemoteDataSource,
                 noteImageService = noteImageService,
                 imageRepository = imageRepository,
@@ -261,7 +258,6 @@ fun MainScreen(
                 accountPasswordRepository = accountPasswordRepository,
                 creditsRepository = creditsRepository,
 
-                noteAdoptionLocalRepository = noteAdoptionLocalRepository,
                 bannerRepository = bannerRepository,
                 entityServiceRepository = entityServiceRepository,
                 contentPickerRepository = contentPickerRepository,

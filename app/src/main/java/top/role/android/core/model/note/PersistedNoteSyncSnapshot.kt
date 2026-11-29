@@ -6,15 +6,30 @@ import kotlinx.serialization.json.JsonElement
 @Serializable
 data class PersistedNoteSyncSnapshot(
     val requestId: String,
-    val noteId: String?,
-    val clientKey: String,
-    val baseVersion: Long?,
-    val dayKey: String?,
-    val onlyDay: Boolean,
-    val title: String,
-    val text: String,
-    val pinned: Boolean,
 
-    // 兼容旧版 Room pendingSnapshotJson（没有 content 字段）。
+    // Remote Identity
+    val noteId: String? = null,
+    val clientKey: String,
+    val baseVersion: Long? = null,
+
+    // Placement
+    val dayKey: String? = null,
+    val onlyDay: Boolean,
+
+    // Content
+    val title: String? = null,
     val content: JsonElement? = null,
+
+    // Media
+    val media: List<NoteSyncMedia> = emptyList(),
+
+    // Properties
+    val pinned: Boolean = false,
+)
+
+@Serializable
+data class NoteSyncMedia(
+    val type: String = "image",
+    val imageId: String,
+    val order: Double,
 )

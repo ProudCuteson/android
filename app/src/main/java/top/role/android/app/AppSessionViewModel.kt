@@ -14,63 +14,90 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.distinctUntilChanged
+
 import top.role.android.core.auth.AppSession
 import top.role.android.core.auth.AuthRepository
 import top.role.android.core.auth.AuthState
 import top.role.android.core.convex.ConvexMobileClient
 import top.role.android.core.network.auth.SessionValidationResult
 import top.role.android.core.storage.SessionStorage
+import top.role.android.core.database.note.repository.LocalRoomRepository
 
 class AppSessionViewModel(
     context: Context,
     private val sessionStorage: SessionStorage,
     private val convexClient: ConvexMobileClient,
     private val authRepository: AuthRepository,
+    private val localRoomRepository: LocalRoomRepository,
 ) : ViewModel() {
     private val appContext = context.applicationContext
     private val _authState = MutableStateFlow<AuthState>(AuthState.Loading)
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
-    private val _localOwnerUserId = MutableStateFlow<String?>(null)
-    val localOwnerUserId: StateFlow<String?> = _localOwnerUserId.asStateFlow()
+
+    // MARK: - Local Room
+    private val _activeLocalRoomId = MutableStateFlow<String?>(null)
+    val activeLocalRoomId: StateFlow<String?> = _activeLocalRoomId.asStateFlow()
 
     // 避免前台检查与 Session 监听同时执行验证
     private val validationMutex = Mutex()
 
     init {
-        initializeIdentityAndObserve()
+        observeLocalRoom()
+        observeSession()
     }
 
-    // MARK: Local Identity
+    // MARK: - Local Room Resolution
 
-    private fun initializeIdentityAndObserve() {
+    private fun observeLocalRoom() {
+
         viewModelScope.launch {
-            try {
-                // 必须先完成旧身份迁移或生成访客身份
-                sessionStorage.ensureLocalIdentity()
 
-            } catch (error: CancellationException) {
-                throw error
+            sessionStorage.storedRemoteUserId
+                .distinctUntilChanged()
+                .collectLatest { remoteUserId ->
 
-            } catch (error: Exception) {
-                Log.e(
-                    "AppSession",
-                    "Local identity initialization failed",
-                    error,
-                )
-                return@launch
-            }
+                    // 身份变化时，立即暂停使用旧 Room
+                    _activeLocalRoomId.value = null
 
-            // 本地身份初始化完成后，再启动两个独立监听
-            observeLocalOwner()
-            observeSession()
-        }
-    }
+                    try {
 
-    private fun observeLocalOwner() {
-        viewModelScope.launch {
-            sessionStorage.localOwnerUserId
-                .collectLatest { userId ->
-                    _localOwnerUserId.value = userId
+                        val room = if (
+                            remoteUserId.isNullOrBlank()
+                        ) {
+                            localRoomRepository
+                                .getOrCreateGuestRoom()
+                        } else {
+                            localRoomRepository
+                                .getOrCreateUserRoom(
+                                    remoteUserId = remoteUserId,
+                                )
+                        }
+
+                        _activeLocalRoomId.value =
+                            room.localRoomId
+
+                        Log.d(
+                            "AppSession",
+                            "LocalRoom resolved: " +
+                                    "roomId=${room.localRoomId}, " +
+                                    "remoteUserId=$remoteUserId",
+                        )
+
+                    } catch (error: CancellationException) {
+
+                        throw error
+
+                    } catch (error: Exception) {
+
+                        Log.e(
+                            "AppSession",
+                            "LocalRoom resolution failed",
+                            error,
+                        )
+
+                        _activeLocalRoomId.value = null
+                    }
                 }
         }
     }
@@ -81,6 +108,7 @@ class AppSessionViewModel(
         viewModelScope.launch {
             sessionStorage.session
                 .collectLatest { session ->
+
                     if (session == null) {
                         validationMutex.withLock {
                             if (_authState.value != AuthState.SignedOut) {
@@ -289,7 +317,10 @@ class AppSessionViewModel(
      * 2. 清理远端 Session。
      * 3. 更新认证状态。
      *
-     * 保留本地身份和本地数据。
+     * LocalRoomRepository 会根据远端身份变化
+     * 自动切换到 Guest Room。
+     *
+     * 不删除任何本地数据。
      */
     fun signOut(
         onComplete: (() -> Unit)? = null,
@@ -364,12 +395,12 @@ class AppSessionViewModel(
     }
 }
 
-
 class AppSessionViewModelFactory(
     private val context: Context,
     private val sessionStorage: SessionStorage,
     private val convexClient: ConvexMobileClient,
     private val authRepository: AuthRepository,
+    private val localRoomRepository: LocalRoomRepository,
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
@@ -387,6 +418,7 @@ class AppSessionViewModelFactory(
                 sessionStorage = sessionStorage,
                 convexClient = convexClient,
                 authRepository = authRepository,
+                localRoomRepository = localRoomRepository,
             ) as T
         }
 

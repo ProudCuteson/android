@@ -3,17 +3,11 @@ package top.role.android.core.model.image
 enum class MobileImageScene(
     val rawValue: String,
 ) {
-    Avatar(
-        rawValue = "avatar",
-    ),
+    Avatar(rawValue = "avatar"),
 
-    Note(
-        rawValue = "note",
-    ),
+    Note(rawValue = "note"),
 
-    Conversation(
-        rawValue = "conversation",
-    );
+    Conversation(rawValue = "conversation");
 
     companion object {
         fun fromRaw(

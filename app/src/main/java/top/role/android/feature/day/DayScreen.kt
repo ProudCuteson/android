@@ -37,8 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import top.role.android.core.data.image.NoteImageService
-import top.role.android.core.data.note.NoteLocalRepository
+import top.role.android.core.data.note.NoteImageService
 import top.role.android.core.model.note.DayKey
 import top.role.android.core.preferences.WeekStart
 import top.role.android.feature.day.components.DayCalendar

@@ -1,4 +1,3 @@
-
 package top.role.android.core.model.note.content
 
 import java.util.UUID

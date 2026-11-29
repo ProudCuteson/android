@@ -5,6 +5,19 @@ import okhttp3.OkHttpClient
 import top.role.android.core.auth.AuthRepository
 import top.role.android.core.convex.ConvexConfig
 import top.role.android.core.convex.ConvexMobileClient
+
+import top.role.android.core.network.ApiConfig
+import top.role.android.core.network.auth.AuthApi
+import top.role.android.core.network.AppHttpClient
+import top.role.android.core.network.NetworkMonitor
+
+import top.role.android.core.storage.NoteSyncCheckpointStorage
+import top.role.android.core.storage.SessionStorage
+
+import top.role.android.core.database.NoteDatabase
+import top.role.android.core.database.note.repository.LocalRoomRepository
+import top.role.android.core.database.note.repository.LocalNoteRepository
+
 import top.role.android.core.data.image.AliyunOssImageUploader
 import top.role.android.core.data.image.AndroidImageSourceInspector
 import top.role.android.core.data.image.ConvexImageRemoteDataSource
@@ -12,20 +25,11 @@ import top.role.android.core.data.image.ImageRepository
 import top.role.android.core.data.image.ImageRepositoryImpl
 import top.role.android.core.data.image.LocalImageFileStore
 import top.role.android.core.data.image.NoteImageLocalRepository
-import top.role.android.core.data.image.NoteImageService
-import top.role.android.core.data.note.NoteLocalRepository
-import top.role.android.core.data.note.NotePushService
+import top.role.android.core.data.note.NoteImageService
 import top.role.android.core.data.note.NoteRefreshService
 import top.role.android.core.data.note.NoteRemoteDataSource
-import top.role.android.core.data.note.NoteRemoteMergeService
-import top.role.android.core.data.note.NoteSyncCoordinator
-import top.role.android.core.database.TopRoleDatabase
-import top.role.android.core.network.ApiConfig
-import top.role.android.core.network.auth.AuthApi
-import top.role.android.core.network.AppHttpClient
-import top.role.android.core.network.NetworkMonitor
-import top.role.android.core.storage.NoteSyncCheckpointStorage
-import top.role.android.core.storage.SessionStorage
+
+
 import top.role.android.feature.discover.DiscoverRepository
 import top.role.android.feature.discover.content.ContentListRepository
 import top.role.android.feature.discover.space.SpaceListRepository
@@ -34,11 +38,12 @@ import top.role.android.feature.entity.EntityDetailRepository
 import top.role.android.feature.reading.DocDetailRepository
 import top.role.android.feature.slide.SlideDetailRepository
 import top.role.android.feature.topic.TopicDetailRepository
-import top.role.android.core.data.image.note.ConvexNoteMediaRemoteDataSource
-import top.role.android.core.data.image.note.NoteMediaLocalRepository
+
 import top.role.android.core.data.image.note.NoteMediaRefreshService
 import top.role.android.core.data.image.note.NoteMediaPushService
+
 import top.role.android.core.data.note.ai.NoteAiRemoteDataSource
+
 import top.role.android.feature.chat.conversationlist.ChatConversationListRepository
 import top.role.android.feature.chat.conversation.ChatConversationRepository
 import top.role.android.feature.chat.friends.ChatFriendsRepository
@@ -59,7 +64,6 @@ import top.role.android.feature.account.AccountRepository
 import top.role.android.feature.account.password.AccountPasswordRepository
 import top.role.android.core.preferences.AppPreferencesRepository
 import top.role.android.feature.chat.conversation.ChatImagePreviewRepository
-import top.role.android.core.data.note.NoteAdoptionLocalRepository
 import top.role.android.feature.banner.BannerRepository
 import top.role.android.feature.entity.service.EntityServiceRepository
 import top.role.android.feature.content.picker.ContentPickerRepository
@@ -91,8 +95,16 @@ class AppContainer(
         sessionStorage = sessionStorage,
     )
 
-    val database = TopRoleDatabase.create(
+    val database = NoteDatabase.create(
         context = appContext,
+    )
+
+    val localRoomRepository = LocalRoomRepository(
+        database = database,
+    )
+
+    val localNoteRepository = LocalNoteRepository(
+        database = database,
     )
 
     private val httpClient = OkHttpClient()
@@ -215,9 +227,6 @@ class AppContainer(
         convexClient
     )
 
-    private val noteMediaLocalRepository = NoteMediaLocalRepository(
-        dao = database.localNoteMediaSyncDao(),
-    )
 
     private val imageObjectUploader = AliyunOssImageUploader(
         contentResolver = appContext.contentResolver,

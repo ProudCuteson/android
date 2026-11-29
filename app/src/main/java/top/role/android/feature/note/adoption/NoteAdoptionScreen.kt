@@ -30,7 +30,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import top.role.android.core.data.note.NoteAdoptionLocalRepository
 import top.role.android.core.database.note.LocalNoteEntity
 import androidx.compose.runtime.LaunchedEffect
 import top.role.android.core.auth.AuthState

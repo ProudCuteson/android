@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import top.role.android.core.data.note.NoteLocalRepository
 import top.role.android.core.database.note.LocalNoteEntity
 
 class NoteLibraryViewModel(
