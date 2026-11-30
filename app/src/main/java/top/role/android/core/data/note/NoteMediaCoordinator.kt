@@ -7,6 +7,8 @@ import top.role.android.core.database.note.entity.LocalNoteEntity
 import top.role.android.core.database.note.entity.LocalNoteImageEntity
 import top.role.android.core.database.note.repository.LocalNoteRepository
 import top.role.android.core.model.image.NoteImageUploadState
+import top.role.android.core.model.note.media.NoteMedia
+import top.role.android.core.model.note.media.NoteMediaCodec
 
 /**
  * 协调 Media 与 Note 主体之间的本地持久化关系。
@@ -27,12 +29,6 @@ class NoteMediaCoordinator(
 
     /**
      * 将已经 RemoteReady 的图片正式提交。
-     *
-     * 1. 检查远端 imageId。
-     * 2. RemoteReady -> Uploaded。
-     * 3. 增加 Note Revision。
-     *
-     * 图片状态和 Note Revision 在同一个 Room Transaction 内完成。
      */
     suspend fun commitUploadedImage(
         localRoomId: String,
@@ -51,19 +47,25 @@ class NoteMediaCoordinator(
                 localNoteId = image.localNoteId,
             )
 
-            // 幂等保护：已经提交，不重复增加 Revision。
+            // MARK: - Validate Image
+
+            val imageId = requireNotNull(
+                image.imageId
+            ).also {
+                require(it.isNotBlank()) {
+                    "REMOTE_IMAGE_ID_REQUIRED"
+                }
+            }
+
+            // 已交付，不重复增加 Revision。
+
             if (
                 image.uploadState ==
                 NoteImageUploadState.Uploaded.rawValue
             ) {
-                require(!image.imageId.isNullOrBlank()) {
-                    "REMOTE_IMAGE_ID_REQUIRED"
-                }
-
                 return@withTransaction note
             }
 
-            // 只允许 RemoteReady 进入正式提交。
             require(
                 image.uploadState ==
                         NoteImageUploadState.RemoteReady.rawValue
@@ -71,9 +73,60 @@ class NoteMediaCoordinator(
                 "LOCAL_IMAGE_NOT_READY"
             }
 
-            val imageId = requireNotNull(image.imageId) {
-                "REMOTE_IMAGE_ID_REQUIRED"
+            // MARK: - Validate Note
+
+            require(note.status == "active") {
+                "LOCAL_NOTE_NOT_ACTIVE"
             }
+
+            require(
+                note.syncState != LocalNoteRepository.SYNC_CONFLICT
+            ) {
+                "LOCAL_NOTE_HAS_CONFLICT"
+            }
+
+            // MARK: - Read Existing Media
+
+            val existingMedia = NoteMediaCodec.readModel(
+                note.mediaJson,
+            )
+
+            val alreadyAttached = existingMedia.any {
+                it.type == "image" &&
+                        it.imageId == imageId
+            }
+
+            // MARK: - Attach Media
+
+            val updatedNote = if (alreadyAttached) {
+
+                // 已存在引用，不重复增加 Revision。
+
+                note
+
+            } else {
+
+                val nextOrder = existingMedia
+                    .maxOfOrNull { it.order }
+                    ?.plus(1.0)
+                    ?: 0.0
+
+                val nextMedia = existingMedia + NoteMedia(
+                    type = "image",
+                    imageId = imageId,
+                    order = nextOrder,
+                )
+
+                markNoteChangedInTransaction(
+                    existing = note.copy(
+                        mediaJson = NoteMediaCodec.stringifyModel(
+                            nextMedia,
+                        ),
+                    ),
+                )
+            }
+
+            // MARK: - Complete Image Delivery
 
             imageDao.updateUploadResult(
                 localRoomId = localRoomId,
@@ -84,7 +137,7 @@ class NoteMediaCoordinator(
                 updatedAt = System.currentTimeMillis(),
             )
 
-            markNoteChangedInTransaction(note)
+            updatedNote
         }
     }
 

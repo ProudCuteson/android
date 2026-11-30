@@ -7,12 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 
 import top.role.android.app.navigation.InAppBrowserRoute
-import top.role.android.app.navigation.PdfReaderRoute
-
 import top.role.android.feature.browse.InAppBrowserScreen
-import top.role.android.feature.browse.pdf.PdfDocumentLoader
-import top.role.android.feature.browse.pdf.PdfReaderRouteScreen
-
 
 fun NavGraphBuilder.inAppBrowserNavGraph(
     navController: NavHostController,

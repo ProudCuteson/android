@@ -15,6 +15,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 
 import top.role.android.core.auth.AppSession
 import top.role.android.core.auth.AuthRepository
@@ -23,6 +26,7 @@ import top.role.android.core.convex.ConvexMobileClient
 import top.role.android.core.network.auth.SessionValidationResult
 import top.role.android.core.storage.SessionStorage
 import top.role.android.core.database.note.repository.LocalRoomRepository
+import top.role.android.core.database.note.entity.LocalRoomEntity
 
 class AppSessionViewModel(
     context: Context,
@@ -36,8 +40,16 @@ class AppSessionViewModel(
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
 
     // MARK: - Local Room
-    private val _activeLocalRoomId = MutableStateFlow<String?>(null)
-    val activeLocalRoomId: StateFlow<String?> = _activeLocalRoomId.asStateFlow()
+
+    private val _activeLocalRoom = MutableStateFlow<LocalRoomEntity?>(null)
+    val activeLocalRoom: StateFlow<LocalRoomEntity?> = _activeLocalRoom.asStateFlow()
+    val activeLocalRoomId: StateFlow<String?> = activeLocalRoom
+        .map { it?.localRoomId }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = null,
+        )
 
     // 避免前台检查与 Session 监听同时执行验证
     private val validationMutex = Mutex()
@@ -57,8 +69,8 @@ class AppSessionViewModel(
                 .distinctUntilChanged()
                 .collectLatest { remoteUserId ->
 
-                    // 身份变化时，立即暂停使用旧 Room
-                    _activeLocalRoomId.value = null
+                    // 身份变化时，暂停使用旧 Room。
+                    _activeLocalRoom.value = null
 
                     try {
 
@@ -74,14 +86,13 @@ class AppSessionViewModel(
                                 )
                         }
 
-                        _activeLocalRoomId.value =
-                            room.localRoomId
+                        _activeLocalRoom.value = room
 
                         Log.d(
                             "AppSession",
                             "LocalRoom resolved: " +
                                     "roomId=${room.localRoomId}, " +
-                                    "remoteUserId=$remoteUserId",
+                                    "remoteUserId=${room.remoteUserId}",
                         )
 
                     } catch (error: CancellationException) {
@@ -96,7 +107,7 @@ class AppSessionViewModel(
                             error,
                         )
 
-                        _activeLocalRoomId.value = null
+                        _activeLocalRoom.value = null
                     }
                 }
         }

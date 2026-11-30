@@ -1,6 +1,6 @@
 package top.role.android.feature.day
 
-import top.role.android.core.database.note.LocalNoteEntity
+import top.role.android.core.database.note.entity.LocalNoteEntity
 import top.role.android.core.model.note.DayKey
 
 data class DayHomeUiState(

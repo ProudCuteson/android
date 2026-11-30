@@ -30,9 +30,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import top.role.android.core.database.note.LocalNoteEntity
 import androidx.compose.runtime.LaunchedEffect
 import top.role.android.core.auth.AuthState
+import top.role.android.core.data.note.NoteAdoptionLocalRepository
+import top.role.android.core.database.note.entity.LocalNoteEntity
 import top.role.android.ui.auth.AuthStatusContent
 
 @Composable
@@ -175,7 +176,7 @@ fun NoteAdoptionScreen(
                         ) {
                             items(
                                 items = state.notes,
-                                key = { it.localKey },
+                                key = { it.localNoteId },
                             ) { note ->
                                 AdoptionNoteRow(note)
                             }

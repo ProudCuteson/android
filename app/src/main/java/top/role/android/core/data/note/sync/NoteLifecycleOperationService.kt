@@ -3,10 +3,14 @@ package top.role.android.core.data.note.sync
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import top.role.android.core.data.note.NoteRemoteDataSource
+import top.role.android.core.database.note.entity.LocalNoteEntity
+import top.role.android.core.database.note.repository.LocalNoteRepository
+import top.role.android.core.model.note.NoteSyncState
 import top.role.android.core.database.note.entity.LocalNoteOperationEntity
 import top.role.android.core.database.note.repository.LocalNoteOperationRepository
 
 class NoteLifecycleOperationService(
+    private val noteRepository: LocalNoteRepository,
     private val operationRepository: LocalNoteOperationRepository,
     private val remoteDataSource: NoteRemoteDataSource,
 ) {
@@ -15,6 +19,128 @@ class NoteLifecycleOperationService(
         const val TYPE_ARCHIVE = "archive"
         const val TYPE_RESTORE = "restore"
         const val TYPE_DELETE = "softDelete"
+    }
+
+    // MARK: - Lifecycle Actions
+
+    suspend fun archiveNote(
+        localRoomId: String,
+        localNoteId: String,
+    ) {
+        val note = requireCurrentNote(
+            localRoomId = localRoomId,
+            localNoteId = localNoteId,
+        )
+
+        require(note.status == "active") {
+            "NOTE_NOT_ACTIVE"
+        }
+
+        val remoteNoteId = note.remoteNoteId
+
+        if (remoteNoteId == null) {
+
+            noteRepository.archiveLocal(
+                localRoomId = localRoomId,
+                localNoteId = localNoteId,
+            )
+
+        } else {
+
+            enqueueArchive(
+                localRoomId = localRoomId,
+                localNoteId = localNoteId,
+                remoteNoteId = remoteNoteId,
+            )
+        }
+    }
+
+    suspend fun restoreNote(
+        localRoomId: String,
+        localNoteId: String,
+    ) {
+        val note = requireCurrentNote(
+            localRoomId = localRoomId,
+            localNoteId = localNoteId,
+        )
+
+        require(note.status == "archived") {
+            "NOTE_NOT_ARCHIVED"
+        }
+
+        val remoteNoteId = note.remoteNoteId
+
+        if (remoteNoteId == null) {
+
+            noteRepository.restoreLocal(
+                localRoomId = localRoomId,
+                localNoteId = localNoteId,
+            )
+
+        } else {
+
+            enqueueRestore(
+                localRoomId = localRoomId,
+                localNoteId = localNoteId,
+                remoteNoteId = remoteNoteId,
+            )
+        }
+    }
+
+    suspend fun deleteNote(
+        localRoomId: String,
+        localNoteId: String,
+    ) {
+        val note = requireCurrentNote(
+            localRoomId = localRoomId,
+            localNoteId = localNoteId,
+        )
+
+        require(note.status != "deleted") {
+            "NOTE_ALREADY_DELETED"
+        }
+
+        val remoteNoteId = note.remoteNoteId
+
+        if (remoteNoteId == null) {
+
+            noteRepository.deleteLocal(note)
+
+        } else {
+
+            enqueueDelete(
+                localRoomId = localRoomId,
+                localNoteId = localNoteId,
+                remoteNoteId = remoteNoteId,
+            )
+        }
+    }
+
+    // MARK: - Validation
+
+    private suspend fun requireCurrentNote(
+        localRoomId: String,
+        localNoteId: String,
+    ): LocalNoteEntity {
+
+        require(localRoomId.isNotBlank()) {
+            "LOCAL_ROOM_ID_REQUIRED"
+        }
+
+        require(localNoteId.isNotBlank()) {
+            "LOCAL_NOTE_ID_REQUIRED"
+        }
+
+        val note = noteRepository.findNote(
+            localRoomId = localRoomId,
+            localNoteId = localNoteId,
+        ) ?: error("LOCAL_NOTE_NOT_FOUND")
+
+        require(note.syncState != NoteSyncState.Conflict.rawValue) {
+            "NOTE_SYNC_CONFLICT_UNRESOLVED"
+        }
+
+        return note
     }
 
     // MARK: - Enqueue

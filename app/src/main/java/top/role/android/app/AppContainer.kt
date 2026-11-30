@@ -1,35 +1,54 @@
 package top.role.android.app
 
 import android.content.Context
+import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
+
+// Auth & Session
 import top.role.android.core.auth.AuthRepository
+import top.role.android.core.storage.SessionStorage
+
+// Convex
 import top.role.android.core.convex.ConvexConfig
 import top.role.android.core.convex.ConvexMobileClient
 
+// Network
 import top.role.android.core.network.ApiConfig
 import top.role.android.core.network.auth.AuthApi
 import top.role.android.core.network.AppHttpClient
 import top.role.android.core.network.NetworkMonitor
 
-import top.role.android.core.storage.NoteSyncCheckpointStorage
-import top.role.android.core.storage.SessionStorage
-
+// Local Database
 import top.role.android.core.database.NoteDatabase
 import top.role.android.core.database.note.repository.LocalRoomRepository
 import top.role.android.core.database.note.repository.LocalNoteRepository
+import top.role.android.core.database.note.repository.LocalNoteImageRepository
+import top.role.android.core.database.note.repository.LocalNoteOperationRepository
 
+// Image Infrastructure
 import top.role.android.core.data.image.AliyunOssImageUploader
 import top.role.android.core.data.image.AndroidImageSourceInspector
 import top.role.android.core.data.image.ConvexImageRemoteDataSource
 import top.role.android.core.data.image.ImageRepository
 import top.role.android.core.data.image.ImageRepositoryImpl
 import top.role.android.core.data.image.LocalImageFileStore
-import top.role.android.core.data.image.NoteImageLocalRepository
-import top.role.android.core.data.note.NoteImageService
-import top.role.android.core.data.note.NoteRefreshService
+
+// Note Data
 import top.role.android.core.data.note.NoteRemoteDataSource
+import top.role.android.core.data.note.NotePullMerger
+import top.role.android.core.data.note.NoteMediaCoordinator
+import top.role.android.core.data.note.NoteImageService
 
+// Note Sync
+import top.role.android.core.data.note.sync.NoteSyncEngine
+import top.role.android.core.data.note.sync.NoteSyncSnapshotBuilder
+import top.role.android.core.data.note.sync.NoteLifecycleOperationService
+import top.role.android.core.storage.NoteSyncCheckpointStorage
 
+// Note AI
+import top.role.android.core.data.note.ai.NoteAiRemoteDataSource
+
+// Discover
 import top.role.android.feature.discover.DiscoverRepository
 import top.role.android.feature.discover.content.ContentListRepository
 import top.role.android.feature.discover.space.SpaceListRepository
@@ -39,43 +58,58 @@ import top.role.android.feature.reading.DocDetailRepository
 import top.role.android.feature.slide.SlideDetailRepository
 import top.role.android.feature.topic.TopicDetailRepository
 
-import top.role.android.core.data.image.note.NoteMediaRefreshService
-import top.role.android.core.data.image.note.NoteMediaPushService
-
-import top.role.android.core.data.note.ai.NoteAiRemoteDataSource
-
+// Chat
 import top.role.android.feature.chat.conversationlist.ChatConversationListRepository
 import top.role.android.feature.chat.conversation.ChatConversationRepository
+import top.role.android.feature.chat.conversation.ChatImagePreviewRepository
 import top.role.android.feature.chat.friends.ChatFriendsRepository
 import top.role.android.feature.chat.group.ChatGroupRepository
+
+// Engage
 import top.role.android.feature.engage.EngageRepository
 import top.role.android.feature.survey.SurveyListRepository
 import top.role.android.feature.survey.detail.SurveyDetailRepository
 import top.role.android.feature.bounty.BountyListRepository
 import top.role.android.feature.bounty.detail.BountyDetailRepository
+
+// Market
 import top.role.android.feature.market.MarketListRepository
 import top.role.android.feature.market.detail.MarketDetailRepository
-import top.role.android.feature.membership.MembershipRepository
-import top.role.android.core.payment.WechatPayLauncher
 import top.role.android.feature.market.order.MarketOrderListRepository
 import top.role.android.feature.market.order.detail.MarketOrderDetailRepository
+
+// Membership & Payment
+import top.role.android.feature.membership.MembershipRepository
 import top.role.android.feature.credit.CreditsRepository
+import top.role.android.core.payment.WechatPayLauncher
+
+// Account & Preferences
 import top.role.android.feature.account.AccountRepository
 import top.role.android.feature.account.password.AccountPasswordRepository
 import top.role.android.core.preferences.AppPreferencesRepository
-import top.role.android.feature.chat.conversation.ChatImagePreviewRepository
-import top.role.android.feature.banner.BannerRepository
-import top.role.android.feature.entity.service.EntityServiceRepository
-import top.role.android.feature.content.picker.ContentPickerRepository
-import top.role.android.feature.browse.pdf.PdfDocumentLoader
+
+// Asset
 import top.role.android.core.asset.AssetUploadRepository
 import top.role.android.core.asset.AssetUploadFileResolver
 import top.role.android.core.asset.AssetUploadService
 
+// Other Features
+import top.role.android.feature.banner.BannerRepository
+import top.role.android.feature.entity.service.EntityServiceRepository
+import top.role.android.feature.content.picker.ContentPickerRepository
+import top.role.android.feature.browse.pdf.PdfDocumentLoader
+
+
 class AppContainer(
     context: Context,
 ) {
+
     private val appContext = context.applicationContext
+
+
+    /*
+     * Auth & Session
+     */
 
     val sessionStorage = SessionStorage(
         context = appContext,
@@ -90,14 +124,46 @@ class AppContainer(
         authApi = authApi,
     )
 
-    val convexClient =  ConvexMobileClient(
+
+    /*
+     * Convex
+     */
+
+    val convexClient = ConvexMobileClient(
         deploymentUrl = ConvexConfig.DEPLOYMENT_URL,
         sessionStorage = sessionStorage,
     )
 
+
+    /*
+     * Network Infrastructure
+     */
+
+    private val httpClient = OkHttpClient()
+
+    val appHttpClient = AppHttpClient(
+        httpClient = httpClient,
+        sessionStorage = sessionStorage,
+        baseUrl = ApiConfig.BASE_URL,
+    )
+
+    val networkMonitor = NetworkMonitor(
+        context = appContext,
+    )
+
+
+    /*
+     * Local Database
+     */
+
     val database = NoteDatabase.create(
         context = appContext,
     )
+
+
+    /*
+     * Local Repositories
+     */
 
     val localRoomRepository = LocalRoomRepository(
         database = database,
@@ -107,12 +173,168 @@ class AppContainer(
         database = database,
     )
 
-    private val httpClient = OkHttpClient()
+    val localNoteImageRepository = LocalNoteImageRepository(
+        database = database,
+    )
+
+    val localNoteOperationRepository = LocalNoteOperationRepository(
+        database = database,
+    )
+
+    // TODO:
+    // 原 NoteAdoptionLocalRepository 暂时移除。
+    // 本地 Room 与远端账户的绑定、接管逻辑，
+    // 在 AppRoot 接入阶段结合 LocalRoomRepository 确认。
+
+
+    /*
+     * Image Infrastructure
+     */
+
+    private val imageSourceInspector = AndroidImageSourceInspector(
+        contentResolver = appContext.contentResolver,
+    )
+
+    private val imageRemoteDataSource = ConvexImageRemoteDataSource(
+        convexClient = convexClient,
+    )
+
+    private val imageObjectUploader = AliyunOssImageUploader(
+        contentResolver = appContext.contentResolver,
+        httpClient = httpClient,
+    )
+
+    val imageRepository: ImageRepository = ImageRepositoryImpl(
+        remoteDataSource = imageRemoteDataSource,
+        objectUploader = imageObjectUploader,
+        sourceInspector = imageSourceInspector,
+    )
+
+    private val localImageFileStore = LocalImageFileStore(
+        context = appContext,
+        contentResolver = appContext.contentResolver,
+    )
+
+
+    /*
+     * Note Remote
+     */
+
+    val noteRemoteDataSource = NoteRemoteDataSource(
+        convexClient = convexClient,
+    )
+
+
+    /*
+     * Note Media
+     */
+
+    private val noteMediaCoordinator = NoteMediaCoordinator(
+        database = database,
+    )
+
+    val noteImageService = NoteImageService(
+        mediaCoordinator = noteMediaCoordinator,
+        localRepository = localNoteImageRepository,
+        fileStore = localImageFileStore,
+        sourceInspector = imageSourceInspector,
+        imageRepository = imageRepository,
+    )
+
+
+    /*
+     * Note Sync Serialization
+     */
+
+    private val noteSyncJson = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+
+    /*
+     * Note Sync Checkpoint
+     */
+
+    val noteSyncCheckpointStorage = NoteSyncCheckpointStorage(
+        context = appContext,
+    )
+
+
+    /*
+     * Note Pull
+     */
+
+    private val notePullMerger = NotePullMerger(
+        database = database,
+    )
+
+
+    /*
+     * Note Lifecycle
+     */
+
+    val noteLifecycleOperationService = NoteLifecycleOperationService(
+        noteRepository = localNoteRepository,
+        operationRepository = localNoteOperationRepository,
+        remoteDataSource = noteRemoteDataSource,
+    )
+
+
+    /*
+     * Note Sync Snapshot
+     */
+
+    private val noteSyncSnapshotBuilder = NoteSyncSnapshotBuilder(
+        json = noteSyncJson,
+    )
+
+
+    /*
+     * Note Sync Engine
+     */
+
+    val noteSyncEngine = NoteSyncEngine(
+        noteRepository = localNoteRepository,
+        remoteDataSource = noteRemoteDataSource,
+        snapshotBuilder = noteSyncSnapshotBuilder,
+        pullMerger = notePullMerger,
+        checkpointStorage = noteSyncCheckpointStorage,
+        lifecycleService = noteLifecycleOperationService,
+        json = noteSyncJson,
+    )
+
+    // TODO:
+    // NoteSyncEngine 目前只负责 Pull / Lifecycle / Push。
+    //
+    // 图片中断恢复、Pending 图片上传及上传完成后的
+    // Note 同步触发，需要在上层同步调度中确认。
+    //
+    // 暂时不在 AppContainer 中启动同步任务。
+
+
+    /*
+     * Note AI
+     */
+
+    val noteAiRemoteDataSource = NoteAiRemoteDataSource(
+        httpClient = httpClient,
+    )
+
+
+    /*
+     * PDF Reader
+     */
 
     val pdfDocumentLoader = PdfDocumentLoader(
         context = appContext,
         client = httpClient,
     )
+
+
+    /*
+     * Asset Upload
+     */
 
     private val assetUploadRepository = AssetUploadRepository(
         convexClient = convexClient,
@@ -128,52 +350,15 @@ class AppContainer(
         client = httpClient,
     )
 
-    val appHttpClient = AppHttpClient(
-        httpClient = httpClient,
-        sessionStorage = sessionStorage,
-        baseUrl = ApiConfig.BASE_URL,
-    )
 
-    val networkMonitor = NetworkMonitor(
-        context = appContext,
-    )
+    /*
+     * Payment
+     */
 
     val wechatPayLauncher = WechatPayLauncher(
         context = appContext,
     )
 
-    /*
-     * Note local-first
-     */
-    val noteLocalRepository = NoteLocalRepository(
-        dao = database.localNoteDao(),
-    )
-
-    val noteSyncCheckpointStorage = NoteSyncCheckpointStorage(
-        context = appContext,
-    )
-
-    val noteRemoteDataSource = NoteRemoteDataSource(
-        convexClient = convexClient,
-    )
-
-    val noteRemoteMergeService = NoteRemoteMergeService(
-        noteLocalRepository = noteLocalRepository,
-    )
-
-    val noteRefreshService = NoteRefreshService(
-        noteRemoteDataSource = noteRemoteDataSource,
-        noteRemoteMergeService = noteRemoteMergeService,
-    )
-
-    val notePushService = NotePushService(
-        noteLocalRepository = noteLocalRepository,
-        noteRemoteDataSource = noteRemoteDataSource,
-    )
-
-    val noteAiRemoteDataSource = NoteAiRemoteDataSource(
-        httpClient = httpClient,
-    )
 
     /*
      * Discover
@@ -211,76 +396,10 @@ class AppContainer(
         convexClient = convexClient,
     )
 
-    /*
-     * Image infrastructure
-     */
-
-    private val imageSourceInspector = AndroidImageSourceInspector(
-        contentResolver = appContext.contentResolver,
-    )
-
-    private val imageRemoteDataSource = ConvexImageRemoteDataSource(
-        convexClient = convexClient,
-    )
-
-    private val noteMediaRemoteDataSource = ConvexNoteMediaRemoteDataSource(
-        convexClient
-    )
-
-
-    private val imageObjectUploader = AliyunOssImageUploader(
-        contentResolver = appContext.contentResolver,
-        httpClient = httpClient,
-    )
-
-    val imageRepository: ImageRepository = ImageRepositoryImpl(
-        remoteDataSource = imageRemoteDataSource,
-        objectUploader = imageObjectUploader,
-        sourceInspector = imageSourceInspector,
-    )
 
     /*
-     * Note image local-first
+     * Chat
      */
-    val noteImageLocalRepository = NoteImageLocalRepository(
-        dao = database.localNoteImageDao(),
-    )
-
-    private val localImageFileStore = LocalImageFileStore(
-        context = appContext,
-        contentResolver = appContext.contentResolver,
-    )
-
-    val noteImageService = NoteImageService(
-        localRepository = noteImageLocalRepository,
-        fileStore = localImageFileStore,
-        sourceInspector = imageSourceInspector,
-        imageRepository = imageRepository,
-        noteMediaLocalRepository = noteMediaLocalRepository,
-    )
-
-    private val noteMediaPushService = NoteMediaPushService(
-        imageLocalRepository = noteImageLocalRepository,
-        mediaLocalRepository = noteMediaLocalRepository,
-        mediaRemoteDataSource = noteMediaRemoteDataSource,
-    )
-
-    private val noteMediaRefreshService = NoteMediaRefreshService(
-        imageLocalRepository = noteImageLocalRepository,
-        mediaLocalRepository = noteMediaLocalRepository,
-        mediaRemoteDataSource = noteMediaRemoteDataSource,
-        fileStore = localImageFileStore,
-    )
-
-    val noteSyncCoordinator = NoteSyncCoordinator(
-        noteRefreshService = noteRefreshService,
-        notePushService = notePushService,
-        noteLocalRepository = noteLocalRepository,
-        noteImageService = noteImageService,
-        noteMediaRefreshService = noteMediaRefreshService,
-        noteMediaPushService = noteMediaPushService,
-        checkpointStorage = noteSyncCheckpointStorage,
-    )
 
     val chatConversationListRepository = ChatConversationListRepository(
         convexClient = convexClient,
@@ -302,9 +421,11 @@ class AppContainer(
         convexClient = convexClient,
     )
 
+
     /*
      * Engage
      */
+
     val engageRepository = EngageRepository(
         convexClient = convexClient,
     )
@@ -325,6 +446,11 @@ class AppContainer(
         convexClient = convexClient,
     )
 
+
+    /*
+     * Market
+     */
+
     val marketListRepository = MarketListRepository(
         convexClient = convexClient,
     )
@@ -342,42 +468,73 @@ class AppContainer(
         convexClient = convexClient,
     )
 
+
+    /*
+     * Membership
+     */
+
     val membershipRepository = MembershipRepository(
         convexClient = convexClient,
         appHttpClient = appHttpClient,
     )
 
-    val accountRepository = AccountRepository(
-        convexClient = convexClient,
-    )
+
+    /*
+     * Credits
+     */
 
     val creditsRepository = CreditsRepository(
         convexClient = convexClient,
         appHttpClient = appHttpClient,
     )
 
+
+    /*
+     * Account
+     */
+
+    val accountRepository = AccountRepository(
+        convexClient = convexClient,
+    )
+
     val accountPasswordRepository = AccountPasswordRepository(
         convexClient = convexClient,
     )
+
+
+    /*
+     * App Preferences
+     */
 
     val appPreferencesRepository = AppPreferencesRepository(
         context = appContext,
     )
 
-    val noteAdoptionLocalRepository = NoteAdoptionLocalRepository(
-            database = database,
+
+    /*
+     * Banner
+     */
+
+    val bannerRepository = BannerRepository(
+        convexClient = convexClient,
     )
 
-    val bannerRepository = BannerRepository (
-        convexClient = convexClient
-    )
+
+    /*
+     * Space Service
+     */
 
     val entityServiceRepository = EntityServiceRepository(
-        convexClient = convexClient
+        convexClient = convexClient,
     )
 
-    val contentPickerRepository = ContentPickerRepository (
-        convexClient = convexClient
+
+    /*
+     * Content Picker
+     */
+
+    val contentPickerRepository = ContentPickerRepository(
+        convexClient = convexClient,
     )
 
 }

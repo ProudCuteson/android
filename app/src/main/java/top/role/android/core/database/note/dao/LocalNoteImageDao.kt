@@ -57,46 +57,87 @@ interface LocalNoteImageDao {
     // MARK: - Upload Queue
 
     /**
-     * 查询指定 Note 中需要上传的图片。
+     * 查询指定 Note 中尚未完成交付的图片。
      *
-     * 仅包含：
-     * - pending
-     * - failed
-     *
-     * uploading 由中断恢复机制处理。
-     * uploaded 不参与上传队列。
+     * Pending / Failed：需要上传。
+     * RemoteReady：只需要交付给 Note。
      */
     @Query("""
-        SELECT * FROM local_note_images
-        WHERE localRoomId = :localRoomId
-          AND localNoteId = :localNoteId
-          AND uploadState IN (:pendingState, :failedState)
-        ORDER BY position ASC
-    """)
+    SELECT * FROM local_note_images
+    WHERE localRoomId = :localRoomId
+      AND localNoteId = :localNoteId
+      AND uploadState IN (
+          :pendingState,
+          :failedState,
+          :remoteReadyState
+      )
+    ORDER BY position ASC
+""")
     suspend fun findImagesToUpload(
         localRoomId: String,
         localNoteId: String,
         pendingState: String,
         failedState: String,
+        remoteReadyState: String,
     ): List<LocalNoteImageEntity>
 
     /**
      * 查询指定 Room 中需要上传的图片。
      */
     @Query("""
-        SELECT * FROM local_note_images
-        WHERE localRoomId = :localRoomId
-          AND uploadState IN (:pendingState, :failedState)
-        ORDER BY createdAt ASC
-        LIMIT :limit
-    """)
+    SELECT * FROM local_note_images
+    WHERE localRoomId = :localRoomId
+      AND uploadState IN (
+          :pendingState,
+          :failedState,
+          :remoteReadyState
+      )
+    ORDER BY createdAt ASC
+    LIMIT :limit
+""")
     suspend fun findImagesToUploadByRoom(
         localRoomId: String,
         limit: Int,
         pendingState: String,
         failedState: String,
+        remoteReadyState: String,
     ): List<LocalNoteImageEntity>
 
+    @Query("""
+    SELECT * FROM local_note_images
+    WHERE localRoomId = :localRoomId
+      AND uploadState IN (:pendingState, :remoteReadyState)
+    ORDER BY createdAt ASC
+""")
+    fun observePendingImagesByRoom(
+        localRoomId: String,
+        pendingState: String,
+        remoteReadyState: String,
+    ): Flow<List<LocalNoteImageEntity>>
+
+    @Query("""
+    UPDATE local_note_images
+    SET uploadState = CASE
+            WHEN uploadState = :failedState THEN :pendingState
+            ELSE uploadState
+        END,
+        uploadError = NULL,
+        updatedAt = :updatedAt
+    WHERE localRoomId = :localRoomId
+      AND localImageId = :localImageId
+      AND (
+          (uploadState = :failedState AND imageId IS NULL)
+          OR uploadState = :remoteReadyState
+      )
+""")
+    suspend fun requeueImage(
+        localRoomId: String,
+        localImageId: String,
+        failedState: String,
+        pendingState: String,
+        remoteReadyState: String,
+        updatedAt: Long,
+    ): Int
     // MARK: - Uploaded Media
 
     /**
@@ -193,6 +234,25 @@ interface LocalNoteImageDao {
         updatedAt: Long,
     )
 
+    @Query("""
+    UPDATE local_note_images
+    SET uploadState = :uploadingState,
+        uploadError = NULL,
+        updatedAt = :updatedAt
+    WHERE localRoomId = :localRoomId
+      AND localImageId = :localImageId
+      AND uploadState IN (:pendingState, :failedState)
+      AND imageId IS NULL
+""")
+    suspend fun tryMarkUploading(
+        localRoomId: String,
+        localImageId: String,
+        pendingState: String,
+        failedState: String,
+        uploadingState: String,
+        updatedAt: Long,
+    ): Int
+
     // MARK: - Delete
 
     @Query("""
@@ -223,12 +283,14 @@ interface LocalNoteImageDao {
         updatedAt = :updatedAt
     WHERE localRoomId = :localRoomId
       AND localImageId = :localImageId
+      AND uploadState = :expectedState
 """)
     suspend fun markRemoteReady(
         localRoomId: String,
         localImageId: String,
         imageId: String,
         uploadState: String,
+        expectedState: String,
         updatedAt: Long,
     ): Int
 

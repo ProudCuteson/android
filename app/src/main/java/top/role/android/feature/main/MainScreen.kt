@@ -65,6 +65,7 @@ import top.role.android.feature.banner.BannerRepository
 import top.role.android.feature.browse.pdf.PdfDocumentLoader
 import top.role.android.feature.content.picker.ContentPickerRepository
 import top.role.android.core.asset.AssetUploadService
+import top.role.android.core.data.note.sync.NoteLifecycleOperationService
 import top.role.android.feature.entity.service.EntityServiceRepository
 
 @Composable
@@ -74,6 +75,7 @@ fun MainScreen(
     remoteOnline: Boolean,
 
     localNoteRepository: LocalNoteRepository,
+    noteLifecycleOperationService: NoteLifecycleOperationService,
     noteAiRemoteDataSource: NoteAiRemoteDataSource,
     noteImageService: NoteImageService,
     imageRepository: ImageRepository,
@@ -145,14 +147,8 @@ fun MainScreen(
             null
         }
 
-    val adoptionCount by remember(
-        noteAdoptionLocalRepository,
-        activeLocalRoomId,
-    ) {
-        noteAdoptionLocalRepository
-            .observeUnclaimedNotes(activeLocalRoomId)
-            .map { it.size }
-    }.collectAsStateWithLifecycle(initialValue = 0)
+    // Adoption 后续重新接入。
+    val adoptionCount = 0
 
     val baseShellState = resolveMainShellState(
         route = currentRoute,
@@ -162,8 +158,8 @@ fun MainScreen(
     val shellState = baseShellState.copy(
         showAdoption =
             baseShellState.showAdoption &&
-                    authState is AuthState.SignedIn &&
-                    adoptionCount > 0,
+                    authState is AuthState.SignedIn
+               //     && adoptionCount > 0,
     )
 
     val navigationDependencies =
@@ -173,6 +169,7 @@ fun MainScreen(
             remoteOnline,
 
             localNoteRepository,
+            noteLifecycleOperationService,
             noteAiRemoteDataSource,
             noteImageService,
             imageRepository,
@@ -222,6 +219,7 @@ fun MainScreen(
                 remoteOnline = remoteOnline,
 
                 localNoteRepository = localNoteRepository,
+                noteLifecycleOperationService = noteLifecycleOperationService,
                 noteAiRemoteDataSource = noteAiRemoteDataSource,
                 noteImageService = noteImageService,
                 imageRepository = imageRepository,

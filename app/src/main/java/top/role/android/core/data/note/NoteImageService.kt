@@ -4,6 +4,9 @@ import java.io.File
 import java.util.UUID
 import android.net.Uri
 import androidx.core.net.toUri
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import top.role.android.core.data.image.ImageRepository
@@ -24,6 +27,8 @@ class NoteImageService(
     private val sourceInspector: ImageSourceInspector,
     private val imageRepository: ImageRepository,
 ) {
+
+    private val uploadMutex = Mutex()
 
     // MARK: - Read
 
@@ -101,27 +106,16 @@ class NoteImageService(
             throw error
         }
 
-        // 上传失败不影响本地图片保存。
-        try {
-            upload(
-                localRoomId = localRoomId,
-                localImageId = localImage.localImageId,
-            )
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            // 保留本地记录，等待后续重试。
-        }
+        // 本地保存完成。
+        // 远端上传由 AppRoot 统一调度。
 
-        return localRepository.findImage(
-            localRoomId = localRoomId,
-            localImageId = localImage.localImageId,
-        ) ?: localImage
+        return localImage
+
     }
 
     // MARK: - Upload
 
-    suspend fun upload(
+    private suspend fun upload(
         localRoomId: String,
         localImageId: String,
     ) {
@@ -157,7 +151,17 @@ class NoteImageService(
             return
         }
 
-        // 3. 检查本地文件。
+        // 3. 开始上传。
+        val acquired = localRepository.tryMarkUploading(
+            localRoomId = localRoomId,
+            localImageId = localImageId,
+        )
+
+        if (!acquired) {
+            return
+        }
+
+        // 4. 检查本地文件。
         val localFile = File(local.localPath)
 
         if (!localFile.exists() || !localFile.isFile) {
@@ -187,11 +191,6 @@ class NoteImageService(
             return
         }
 
-        // 4. 开始上传。
-        localRepository.markUploading(
-            localRoomId = localRoomId,
-            localImageId = localImageId,
-        )
 
         // 5. 第一阶段：远端上传 + RemoteReady 持久化。
         try {
@@ -242,7 +241,7 @@ class NoteImageService(
         localRoomId: String,
         localImageId: String,
     ) {
-        upload(
+        localRepository.requeueImage(
             localRoomId = localRoomId,
             localImageId = localImageId,
         )
@@ -250,40 +249,73 @@ class NoteImageService(
 
     // MARK: - Upload Recovery
 
-    suspend fun uploadPending(
+    // 新增：处理整个 Local Room 的待处理图片。
+    suspend fun uploadPendingByRoom(
         localRoomId: String,
-        localNoteId: String,
+        includeFailed: Boolean,
+        canContinue: suspend () -> Boolean,
         limit: Int = 20,
     ) {
         require(limit > 0) {
             "IMAGE_UPLOAD_LIMIT_INVALID"
         }
 
-        val pending = localRepository.findImagesToUpload(
-            localRoomId = localRoomId,
-            localNoteId = localNoteId,
-        ).take(limit)
+        uploadMutex.withLock {
 
-        pending.forEach { image ->
-            try {
-                upload(
+            if (!canContinue()) {
+                return@withLock
+            }
+
+            val pending = if (includeFailed) {
+
+                localRepository.findImagesToUploadByRoom(
                     localRoomId = localRoomId,
-                    localImageId = image.localImageId,
+                    limit = limit,
                 )
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                // 单张图片失败不阻断其他图片。
+
+            } else {
+
+                localRepository.observePendingImagesByRoom(
+                    localRoomId = localRoomId,
+                ).first().take(limit)
+            }
+
+            for (image in pending) {
+
+                // 每处理一张图片前重新检查网络及身份。
+                if (!canContinue()) {
+                    break
+                }
+
+                try {
+                    upload(
+                        localRoomId = localRoomId,
+                        localImageId = image.localImageId,
+                    )
+
+                } catch (error: CancellationException) {
+                    throw error
+
+                } catch (error: Exception) {
+                    android.util.Log.w(
+                        "NoteImage",
+                        "Process image failed: ${image.localImageId}",
+                        error,
+                    )
+                }
             }
         }
     }
 
+    // 恢复进程中断遗留的 Uploading 状态。
     suspend fun recoverInterruptedUploads(
         localRoomId: String,
     ) {
-        localRepository.resetInterruptedUploads(
-            localRoomId = localRoomId,
-        )
+        uploadMutex.withLock {
+            localRepository.resetInterruptedUploads(
+                localRoomId = localRoomId,
+            )
+        }
     }
 
     // MARK: - Position

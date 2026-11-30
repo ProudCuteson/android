@@ -32,9 +32,8 @@ fun NavGraphBuilder.dayNavGraph(
         route = MainDestination.Day.route,
     ) {
         DayScreen(
-            localOwnerUserId = dependencies.localOwnerUserId,
-            noteLocalRepository = dependencies.noteLocalRepository,
-            noteImageService = dependencies.noteImageService,
+            localRoomId = dependencies.activeLocalRoomId,
+            localNoteRepository = dependencies.localNoteRepository,
             weekStart = weekStart,
             onOpenDayNote = { dayKey ->
                 navController.navigate(
@@ -47,13 +46,6 @@ fun NavGraphBuilder.dayNavGraph(
                 navController.navigate(
                     NoteEditorNavRoute.createRoute(
                         localKey = localKey,
-                    )
-                )
-            },
-            onCreateDatedNote = { dayKey ->
-                navController.navigate(
-                    NoteNewDatedRoute.createRoute(
-                        dayKey = dayKey,
                     )
                 )
             },
@@ -77,7 +69,6 @@ fun NavGraphBuilder.dayNavGraph(
                 localRoomId = dependencies.activeLocalRoomId,
                 localNoteRepository = dependencies.localNoteRepository,
                 noteAiRemoteDataSource = dependencies.noteAiRemoteDataSource,
-                imageRepository = dependencies.imageRepository,
                 noteImageService = dependencies.noteImageService,
                 initialDayKey = dayKey,
                 openAsDayOnly = true,
@@ -98,7 +89,6 @@ fun NavGraphBuilder.dayNavGraph(
                 localNoteRepository = dependencies.localNoteRepository,
                 noteAiRemoteDataSource = dependencies.noteAiRemoteDataSource,
                 noteImageService = dependencies.noteImageService,
-                imageRepository = dependencies.imageRepository,
                 initialLocalNoteId = localNoteId,
                 initialDayKey = null,
                 openAsDayOnly = false,
@@ -113,6 +103,7 @@ fun NavGraphBuilder.dayNavGraph(
         NoteLibraryScreen(
             localRoomId = dependencies.activeLocalRoomId,
             localNoteRepository = dependencies.localNoteRepository,
+            operationService = dependencies.noteLifecycleOperationService,
             onBack = { navController.popBackStack() },
             onOpenNote = { localKey ->
                 navController.navigate(NoteEditorNavRoute.createRoute(localKey = localKey))
@@ -181,7 +172,6 @@ fun NavGraphBuilder.dayNavGraph(
                 localNoteRepository = dependencies.localNoteRepository,
                 noteAiRemoteDataSource = dependencies.noteAiRemoteDataSource,
                 noteImageService = dependencies.noteImageService,
-                imageRepository = dependencies.imageRepository,
                 initialDayKey = dayKey,
                 createAsDated = true,
                 onBack = { navController.popBackStack() },
@@ -197,7 +187,6 @@ fun NavGraphBuilder.dayNavGraph(
             localNoteRepository = dependencies.localNoteRepository,
             noteAiRemoteDataSource = dependencies.noteAiRemoteDataSource,
             noteImageService = dependencies.noteImageService,
-            imageRepository = dependencies.imageRepository,
             createAsNormal = true,
             onBack = { navController .popBackStack() },
         )

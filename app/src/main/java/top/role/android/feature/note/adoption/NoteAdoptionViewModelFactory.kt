@@ -3,6 +3,7 @@ package top.role.android.feature.note.adoption
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import top.role.android.core.auth.AuthState
+import top.role.android.core.data.note.NoteAdoptionLocalRepository
 
 class NoteAdoptionViewModelFactory(
     private val guestLocalOwnerId: String,

@@ -36,12 +36,14 @@ import top.role.android.feature.membership.MembershipRepository
 import top.role.android.feature.credit.CreditsRepository
 import top.role.android.feature.entity.service.EntityServiceRepository
 import top.role.android.core.asset.AssetUploadService
+import top.role.android.core.data.note.sync.NoteLifecycleOperationService
 
 data class MainNavigationDependencies(
     val activeLocalRoomId: String,
     val authState: AuthState,
     val remoteOnline: Boolean,
     val localNoteRepository: LocalNoteRepository,
+    val noteLifecycleOperationService: NoteLifecycleOperationService,
     val noteAiRemoteDataSource:NoteAiRemoteDataSource,
     val noteImageService: NoteImageService,
     val imageRepository: ImageRepository,

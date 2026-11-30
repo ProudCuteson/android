@@ -37,7 +37,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import top.role.android.core.data.note.NoteImageService
+
+import top.role.android.core.model.note.media.NoteMediaCodec
+import top.role.android.core.database.note.repository.LocalNoteRepository
 import top.role.android.core.model.note.DayKey
 import top.role.android.core.preferences.WeekStart
 import top.role.android.feature.day.components.DayCalendar
@@ -46,24 +48,23 @@ import top.role.android.feature.day.components.DayDiaryOverviewSection
 
 @Composable
 fun DayScreen(
-    localOwnerUserId: String,
-    noteLocalRepository: NoteLocalRepository,
-    noteImageService: NoteImageService,
+    localRoomId: String,
+    localNoteRepository: LocalNoteRepository,
     weekStart: WeekStart,
     onOpenDayNote: (String) -> Unit,
     onOpenNote: (String) -> Unit,
-    onCreateDatedNote: (String) -> Unit,
     onCreateMaterial: () -> Unit,
     onOpenLibrary: () -> Unit,
 ) {
+
     val viewModel: DayHomeViewModel = viewModel(
-        key = "day-home:$localOwnerUserId",
+        key = "day-home:$localRoomId",
         factory = DayHomeViewModelFactory(
-            localOwnerUserId = localOwnerUserId,
-            noteLocalRepository = noteLocalRepository,
-            noteImageService = noteImageService,
+            localRoomId = localRoomId,
+            localNoteRepository = localNoteRepository,
         ),
     )
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showMonthView by rememberSaveable { mutableStateOf(false) }
 
@@ -118,7 +119,7 @@ fun DayScreen(
                 },
                 onRead = {
                     state.selectedDayDiary?.let { diary ->
-                        onOpenNote(diary.localKey)
+                        onOpenNote(diary.localNoteId)
                     }
                 },
                 onCreate = {
@@ -181,14 +182,20 @@ fun DayScreen(
         } else {
             items(
                 count = state.recentNotes.size,
-                key = { index -> state.recentNotes[index].localKey },
+                key = { index ->
+                    state.recentNotes[index].localNoteId
+                },
             ) { index ->
                 val note = state.recentNotes[index]
 
                 RecentNoteRow(
                     note = note,
-                    imageCount = state.imageCounts[note.localKey] ?: 0,
-                    onClick = { onOpenNote(note.localKey) },
+                    imageCount = runCatching {
+                        NoteMediaCodec.imageCount(note.mediaJson)
+                    }.getOrDefault(0),
+                    onClick = {
+                        onOpenNote(note.localNoteId)
+                    },
                 )
             }
         }

@@ -3,6 +3,8 @@ package top.role.android.core.database.note.repository
 import androidx.room.withTransaction
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import top.role.android.core.database.NoteDatabase
 import top.role.android.core.database.note.entity.LocalNoteEntity
 import top.role.android.core.model.note.NoteSyncState
@@ -22,9 +24,6 @@ class LocalNoteRepository(
         val SYNC_CONFLICT = NoteSyncState.Conflict.rawValue
         val SYNC_FAILED = NoteSyncState.Failed.rawValue
     }
-
-    // MARK: - Lifecycle
-
 
     // MARK: - Create
 
@@ -230,6 +229,19 @@ class LocalNoteRepository(
         return noteDao.observeByRoom(localRoomId)
     }
 
+    fun observeLocalRevisions(
+        localRoomId: String,
+    ): Flow<Map<String, Long>> {
+
+        return observeNotesByRoom(localRoomId)
+            .map { notes ->
+                notes.associate { note ->
+                    note.localNoteId to note.localRevision
+                }
+            }
+            .distinctUntilChanged()
+    }
+
     fun observeNotesByStatus(
         localRoomId: String,
         status: String,
@@ -246,6 +258,168 @@ class LocalNoteRepository(
     ): Int {
 
         return noteDao.countByRoom(localRoomId)
+    }
+
+    // MARK: - Life Cycle Local
+
+    suspend fun archiveLocal(
+        localRoomId: String,
+        localNoteId: String,
+    ): LocalNoteEntity {
+
+        return database.withTransaction {
+
+            val note = requireGuestLifecycleNote(
+                localRoomId = localRoomId,
+                localNoteId = localNoteId,
+            )
+
+            require(note.status == "active") {
+                "NOTE_NOT_ACTIVE"
+            }
+
+            val now = System.currentTimeMillis()
+
+            val updated = note.copy(
+                status = "archived",
+                archivedAt = now,
+                localUpdatedAt = now,
+            )
+
+            noteDao.update(updated)
+
+            updated
+        }
+    }
+
+    suspend fun restoreLocal(
+        localRoomId: String,
+        localNoteId: String,
+    ): LocalNoteEntity {
+
+        return database.withTransaction {
+
+            val note = requireGuestLifecycleNote(
+                localRoomId = localRoomId,
+                localNoteId = localNoteId,
+            )
+
+            require(note.status == "archived") {
+                "NOTE_NOT_ARCHIVED"
+            }
+
+            val updated = note.copy(
+                status = "active",
+                archivedAt = null,
+                localUpdatedAt = System.currentTimeMillis(),
+            )
+
+            noteDao.update(updated)
+
+            updated
+        }
+    }
+
+    suspend fun deleteLocal(
+        note: LocalNoteEntity,
+    ) {
+
+        database.withTransaction {
+
+            val existing = noteDao.findById(
+                localRoomId = note.localRoomId,
+                localNoteId = note.localNoteId,
+            ) ?: return@withTransaction
+
+            require(
+                existing.clientKey == note.clientKey
+            ) {
+                "LOCAL_NOTE_CLIENT_KEY_CHANGED"
+            }
+
+            require(
+                existing.remoteNoteId == null &&
+                        existing.submittedRevision == null &&
+                        existing.pendingSnapshotJson == null &&
+                        existing.syncState == SYNC_LOCAL_ONLY
+            ) {
+                "NOTE_REQUIRES_REMOTE_DELETE"
+            }
+
+            // 仅删除尚未提交过的本地 Note 主体。
+            // 图片记录及文件由 Image 层处理。
+
+            noteDao.deleteById(
+                localRoomId = existing.localRoomId,
+                localNoteId = existing.localNoteId,
+            )
+        }
+    }
+
+    // MARK: - Day Home
+
+    fun observeMonthNotesForDayHome(
+        localRoomId: String,
+        startDayKey: String,
+        endDayKeyExclusive: String,
+    ): Flow<List<LocalNoteEntity>> {
+
+        return noteDao.observeMonthNotesForDayHome(
+            localRoomId = localRoomId,
+            startDayKey = startDayKey,
+            endDayKeyExclusive = endDayKeyExclusive,
+        )
+    }
+
+    // MARK: - Library
+
+    fun observeRecentNotes(
+        localRoomId: String,
+    ): Flow<List<LocalNoteEntity>> {
+
+        return noteDao.observeRecentNotes(
+            localRoomId = localRoomId,
+        )
+    }
+
+    fun observePinnedNotes(
+        localRoomId: String,
+    ): Flow<List<LocalNoteEntity>> {
+
+        return noteDao.observePinnedNotes(
+            localRoomId = localRoomId,
+        )
+    }
+
+    fun observeDiaryNotes(
+        localRoomId: String,
+    ): Flow<List<LocalNoteEntity>> {
+
+        return noteDao.observeDiaryNotes(
+            localRoomId = localRoomId,
+        )
+    }
+
+    fun observeArchivedNotes(
+        localRoomId: String,
+    ): Flow<List<LocalNoteEntity>> {
+
+        return noteDao.observeArchivedNotes(
+            localRoomId = localRoomId,
+        )
+    }
+
+    // MARK: - Search
+
+    fun searchNotes(
+        localRoomId: String,
+        query: String,
+    ): Flow<List<LocalNoteEntity>> {
+
+        return noteDao.searchNotes(
+            localRoomId = localRoomId,
+            query = query.trim(),
+        )
     }
 
     // MARK: - Update
@@ -414,38 +588,6 @@ class LocalNoteRepository(
         }
     }
 
-    // MARK: - Delete
-
-    suspend fun deleteLocal(
-        note: LocalNoteEntity,
-    ) {
-
-        database.withTransaction {
-
-            val existing = noteDao.findById(
-                localRoomId = note.localRoomId,
-                localNoteId = note.localNoteId,
-            ) ?: return@withTransaction
-
-            // 只删除 Note 主体。
-            // 图片记录及文件由 Image 层独立处理。
-
-            noteDao.deleteById(
-                localRoomId = existing.localRoomId,
-                localNoteId = existing.localNoteId,
-            )
-        }
-    }
-
-    suspend fun markForDelete(
-        note: LocalNoteEntity,
-    ): LocalNoteEntity {
-
-        return updateLocalNote(note) {
-            copy(status = "deleted")
-        }
-    }
-
     // MARK: - Internal
 
     private suspend fun requireRoomExists(
@@ -458,19 +600,6 @@ class LocalNoteRepository(
             "LOCAL_ROOM_NOT_FOUND"
         }
     }
-
-
-    /*
-     * 后续在这里逐步增加：
-     *
-     * - markSubmitted
-     * - updateRemoteIdentity
-     * - updateSyncState
-     * - resolveConflictUsingRemote
-     * - resolveConflictKeepingLocal
-     *
-     * 暂时不将同步流程耦合到普通编辑操作。
-     */
 
     suspend fun findNotesToSync(
         localRoomId: String,
@@ -489,6 +618,35 @@ class LocalNoteRepository(
             ),
             limit = limit,
         )
+    }
+
+    private suspend fun requireGuestLifecycleNote(
+        localRoomId: String,
+        localNoteId: String,
+    ): LocalNoteEntity {
+
+        val room = roomDao.findById(localRoomId)
+            ?: error("LOCAL_ROOM_NOT_FOUND")
+
+        require(room.remoteUserId == null) {
+            "LOCAL_LIFECYCLE_REQUIRES_GUEST_ROOM"
+        }
+
+        val note = noteDao.findById(
+            localRoomId = localRoomId,
+            localNoteId = localNoteId,
+        ) ?: error("LOCAL_NOTE_NOT_FOUND")
+
+        require(
+            note.remoteNoteId == null &&
+                    note.submittedRevision == null &&
+                    note.pendingSnapshotJson == null &&
+                    note.syncState == SYNC_LOCAL_ONLY
+        ) {
+            "NOTE_NOT_LOCAL_ONLY"
+        }
+
+        return note
     }
 
     // MARK: - Sync Recovery

@@ -2,10 +2,13 @@ package top.role.android.feature.note.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import top.role.android.core.data.note.sync.NoteLifecycleOperationService
+import top.role.android.core.database.note.repository.LocalNoteRepository
 
 class NoteLibraryViewModelFactory(
-    private val localOwnerUserId: String,
-    private val noteLocalRepository: NoteLocalRepository,
+    private val localRoomId: String,
+    private val localNoteRepository: LocalNoteRepository,
+    private val operationService: NoteLifecycleOperationService,
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
@@ -18,8 +21,9 @@ class NoteLibraryViewModelFactory(
             )
         ) {
             return NoteLibraryViewModel(
-                localOwnerUserId = localOwnerUserId,
-                noteLocalRepository = noteLocalRepository,
+                localRoomId = localRoomId,
+                localNoteRepository = localNoteRepository,
+                operationService = operationService,
             ) as T
         }
 

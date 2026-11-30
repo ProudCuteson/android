@@ -159,7 +159,10 @@ private fun NoteImageEditorItem(
                 }
             }
 
-            if (image.uploadState == NoteImageUploadState.Uploading) {
+            if (
+                image.uploadState == NoteImageUploadState.Uploading ||
+                image.uploadState == NoteImageUploadState.RemoteReady
+            ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -227,6 +230,14 @@ private fun NoteImageEditorItem(
                             )
                         }
                 }
+            }
+
+            NoteImageUploadState.RemoteReady -> {
+                Text(
+                    text = "处理中",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             NoteImageUploadState.Uploaded -> {

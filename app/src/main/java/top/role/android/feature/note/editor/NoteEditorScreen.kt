@@ -82,8 +82,6 @@ fun NoteEditorRoute(
     localNoteRepository: LocalNoteRepository,
     noteAiRemoteDataSource: NoteAiRemoteDataSource,
     noteImageService: NoteImageService,
-    imageRepository: ImageRepository,
-
     initialLocalNoteId: String? = null,
     initialDayKey: String? = null,
     openAsDayOnly: Boolean = false,
@@ -99,7 +97,6 @@ fun NoteEditorRoute(
                 localNoteRepository = localNoteRepository,
                 noteAiRemoteDataSource = noteAiRemoteDataSource,
                 noteImageService = noteImageService,
-                imageRepository = imageRepository,
                 initialLocalNoteId = initialLocalNoteId,
                 initialDayKey = initialDayKey,
                 openAsDayOnly = openAsDayOnly,
@@ -670,11 +667,12 @@ private fun EditorMetaRow(
     val typeLabel = if (state.onlyDay) "私人日记" else "普通记录"
 
     val syncLabel = when (state.syncState) {
-        NoteSyncState.Synced -> "已同步"
-        NoteSyncState.Pending -> "已保存在本机"
+        NoteSyncState.LocalOnly -> "仅本地"
+        NoteSyncState.Pending -> "待同步"
         NoteSyncState.Syncing -> "同步中"
-        NoteSyncState.Waiting -> "等待同步"
+        NoteSyncState.Synced -> "已同步"
         NoteSyncState.Conflict -> "同步冲突"
+        NoteSyncState.Failed -> "同步失败"
     }
 
     Row(
@@ -696,13 +694,17 @@ private fun EditorMetaRow(
             Text(
                 text = syncLabel,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (state.syncState == NoteSyncState.Conflict) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
+                color = when (state.syncState) {
+                    NoteSyncState.Conflict,
+                    NoteSyncState.Failed ->
+                        MaterialTheme.colorScheme.error
+
+                    else ->
+                        MaterialTheme.colorScheme.onSurfaceVariant
                 },
                 maxLines = 1,
             )
+
         }
 
         if (!state.onlyDay) {

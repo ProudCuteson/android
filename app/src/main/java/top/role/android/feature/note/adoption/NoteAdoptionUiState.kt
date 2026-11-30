@@ -1,7 +1,7 @@
 package top.role.android.feature.note.adoption
 
 import top.role.android.core.auth.AuthState
-import top.role.android.core.database.note.LocalNoteEntity
+import top.role.android.core.database.note.entity.LocalNoteEntity
 
 data class NoteAdoptionUiState(
     val authState: AuthState = AuthState.Loading,

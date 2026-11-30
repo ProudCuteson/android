@@ -99,6 +99,7 @@ class LocalNoteImageRepository(
             localNoteId = localNoteId,
             pendingState = NoteImageUploadState.Pending.rawValue,
             failedState = NoteImageUploadState.Failed.rawValue,
+            remoteReadyState = NoteImageUploadState.RemoteReady.rawValue,
         )
     }
 
@@ -119,6 +120,7 @@ class LocalNoteImageRepository(
             limit = limit,
             pendingState = NoteImageUploadState.Pending.rawValue,
             failedState = NoteImageUploadState.Failed.rawValue,
+            remoteReadyState = NoteImageUploadState.RemoteReady.rawValue,
         )
     }
 
@@ -137,6 +139,33 @@ class LocalNoteImageRepository(
             localRoomId = localRoomId,
             localNoteId = localNoteId,
             uploadedState = NoteImageUploadState.Uploaded.rawValue,
+        )
+    }
+
+    // MARK: - Upload Queue
+
+    fun observePendingImagesByRoom(
+        localRoomId: String,
+    ): Flow<List<LocalNoteImageEntity>> {
+
+        return imageDao.observePendingImagesByRoom(
+            localRoomId = localRoomId,
+            pendingState = NoteImageUploadState.Pending.rawValue,
+            remoteReadyState = NoteImageUploadState.RemoteReady.rawValue,
+        )
+    }
+
+    suspend fun requeueImage(
+        localRoomId: String,
+        localImageId: String,
+    ) {
+        imageDao.requeueImage(
+            localRoomId = localRoomId,
+            localImageId = localImageId,
+            failedState = NoteImageUploadState.Failed.rawValue,
+            pendingState = NoteImageUploadState.Pending.rawValue,
+            remoteReadyState = NoteImageUploadState.RemoteReady.rawValue,
+            updatedAt = System.currentTimeMillis(),
         )
     }
 
@@ -182,6 +211,21 @@ class LocalNoteImageRepository(
             position = position,
             updatedAt = System.currentTimeMillis(),
         )
+    }
+
+    suspend fun tryMarkUploading(
+        localRoomId: String,
+        localImageId: String,
+    ): Boolean {
+
+        return imageDao.tryMarkUploading(
+            localRoomId = localRoomId,
+            localImageId = localImageId,
+            pendingState = NoteImageUploadState.Pending.rawValue,
+            failedState = NoteImageUploadState.Failed.rawValue,
+            uploadingState = NoteImageUploadState.Uploading.rawValue,
+            updatedAt = System.currentTimeMillis(),
+        ) == 1
     }
 
     // MARK: - Upload State
@@ -335,6 +379,7 @@ class LocalNoteImageRepository(
         localImageId: String,
         imageId: String,
     ) {
+
         require(imageId.isNotBlank()) {
             "REMOTE_IMAGE_ID_REQUIRED"
         }
@@ -344,6 +389,7 @@ class LocalNoteImageRepository(
             localImageId = localImageId,
             imageId = imageId,
             uploadState = NoteImageUploadState.RemoteReady.rawValue,
+            expectedState = NoteImageUploadState.Uploading.rawValue,
             updatedAt = System.currentTimeMillis(),
         )
 

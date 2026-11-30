@@ -1,0 +1,478 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "40680672f77e43d01901df0b46eca38d",
+    "entities": [
+      {
+        "tableName": "local_rooms",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localRoomId` TEXT NOT NULL, `identityKey` TEXT NOT NULL, `remoteUserId` TEXT, `createdAt` INTEGER NOT NULL, `lastActiveAt` INTEGER NOT NULL, PRIMARY KEY(`localRoomId`))",
+        "fields": [
+          {
+            "fieldPath": "localRoomId",
+            "columnName": "localRoomId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "identityKey",
+            "columnName": "identityKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "remoteUserId",
+            "columnName": "remoteUserId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastActiveAt",
+            "columnName": "lastActiveAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "localRoomId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_local_rooms_identityKey",
+            "unique": true,
+            "columnNames": [
+              "identityKey"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_local_rooms_identityKey` ON `${TABLE_NAME}` (`identityKey`)"
+          }
+        ]
+      },
+      {
+        "tableName": "local_notes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localNoteId` TEXT NOT NULL, `localRoomId` TEXT NOT NULL, `remoteNoteId` TEXT, `clientKey` TEXT NOT NULL, `dayKey` TEXT, `onlyDay` INTEGER NOT NULL, `title` TEXT NOT NULL, `text` TEXT NOT NULL, `contentJson` TEXT, `mediaJson` TEXT, `pinned` INTEGER NOT NULL, `status` TEXT NOT NULL, `archivedAt` INTEGER, `deletedAt` INTEGER, `localRevision` INTEGER NOT NULL, `submittedRevision` INTEGER, `remoteVersion` INTEGER, `remoteUpdatedAt` INTEGER, `pendingSnapshotJson` TEXT, `pendingSnapshotBaseVersion` INTEGER, `conflictSnapshotJson` TEXT, `syncState` TEXT NOT NULL, `lastSyncError` TEXT, `localUpdatedAt` INTEGER NOT NULL, PRIMARY KEY(`localNoteId`))",
+        "fields": [
+          {
+            "fieldPath": "localNoteId",
+            "columnName": "localNoteId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localRoomId",
+            "columnName": "localRoomId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "remoteNoteId",
+            "columnName": "remoteNoteId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "clientKey",
+            "columnName": "clientKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dayKey",
+            "columnName": "dayKey",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "onlyDay",
+            "columnName": "onlyDay",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "text",
+            "columnName": "text",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contentJson",
+            "columnName": "contentJson",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "mediaJson",
+            "columnName": "mediaJson",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pinned",
+            "columnName": "pinned",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "archivedAt",
+            "columnName": "archivedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deletedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "localRevision",
+            "columnName": "localRevision",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "submittedRevision",
+            "columnName": "submittedRevision",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "remoteVersion",
+            "columnName": "remoteVersion",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "remoteUpdatedAt",
+            "columnName": "remoteUpdatedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "pendingSnapshotJson",
+            "columnName": "pendingSnapshotJson",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pendingSnapshotBaseVersion",
+            "columnName": "pendingSnapshotBaseVersion",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "conflictSnapshotJson",
+            "columnName": "conflictSnapshotJson",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "syncState",
+            "columnName": "syncState",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSyncError",
+            "columnName": "lastSyncError",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "localUpdatedAt",
+            "columnName": "localUpdatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "localNoteId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_local_notes_localRoomId_localUpdatedAt",
+            "unique": false,
+            "columnNames": [
+              "localRoomId",
+              "localUpdatedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_notes_localRoomId_localUpdatedAt` ON `${TABLE_NAME}` (`localRoomId`, `localUpdatedAt`)"
+          },
+          {
+            "name": "index_local_notes_localRoomId_remoteNoteId",
+            "unique": false,
+            "columnNames": [
+              "localRoomId",
+              "remoteNoteId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_notes_localRoomId_remoteNoteId` ON `${TABLE_NAME}` (`localRoomId`, `remoteNoteId`)"
+          },
+          {
+            "name": "index_local_notes_localRoomId_clientKey",
+            "unique": false,
+            "columnNames": [
+              "localRoomId",
+              "clientKey"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_notes_localRoomId_clientKey` ON `${TABLE_NAME}` (`localRoomId`, `clientKey`)"
+          },
+          {
+            "name": "index_local_notes_localRoomId_status",
+            "unique": false,
+            "columnNames": [
+              "localRoomId",
+              "status"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_notes_localRoomId_status` ON `${TABLE_NAME}` (`localRoomId`, `status`)"
+          },
+          {
+            "name": "index_local_notes_localRoomId_syncState_localUpdatedAt",
+            "unique": false,
+            "columnNames": [
+              "localRoomId",
+              "syncState",
+              "localUpdatedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_notes_localRoomId_syncState_localUpdatedAt` ON `${TABLE_NAME}` (`localRoomId`, `syncState`, `localUpdatedAt`)"
+          }
+        ]
+      },
+      {
+        "tableName": "local_note_images",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localImageId` TEXT NOT NULL, `localRoomId` TEXT NOT NULL, `localNoteId` TEXT NOT NULL, `imageId` TEXT, `localPath` TEXT NOT NULL, `mime` TEXT NOT NULL, `width` INTEGER, `height` INTEGER, `bytes` INTEGER NOT NULL, `uploadState` TEXT NOT NULL, `uploadError` TEXT, `position` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`localImageId`))",
+        "fields": [
+          {
+            "fieldPath": "localImageId",
+            "columnName": "localImageId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localRoomId",
+            "columnName": "localRoomId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localNoteId",
+            "columnName": "localNoteId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "imageId",
+            "columnName": "imageId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "localPath",
+            "columnName": "localPath",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mime",
+            "columnName": "mime",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "width",
+            "columnName": "width",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "height",
+            "columnName": "height",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bytes",
+            "columnName": "bytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "uploadState",
+            "columnName": "uploadState",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "uploadError",
+            "columnName": "uploadError",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "localImageId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_local_note_images_localRoomId_localNoteId",
+            "unique": false,
+            "columnNames": [
+              "localRoomId",
+              "localNoteId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_note_images_localRoomId_localNoteId` ON `${TABLE_NAME}` (`localRoomId`, `localNoteId`)"
+          },
+          {
+            "name": "index_local_note_images_localRoomId_imageId",
+            "unique": false,
+            "columnNames": [
+              "localRoomId",
+              "imageId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_note_images_localRoomId_imageId` ON `${TABLE_NAME}` (`localRoomId`, `imageId`)"
+          },
+          {
+            "name": "index_local_note_images_uploadState",
+            "unique": false,
+            "columnNames": [
+              "uploadState"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_note_images_uploadState` ON `${TABLE_NAME}` (`uploadState`)"
+          }
+        ]
+      },
+      {
+        "tableName": "local_note_operations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`operationId` TEXT NOT NULL, `localRoomId` TEXT NOT NULL, `localNoteId` TEXT NOT NULL, `remoteNoteId` TEXT NOT NULL, `type` TEXT NOT NULL, `status` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `retryCount` INTEGER NOT NULL, `lastError` TEXT, PRIMARY KEY(`operationId`))",
+        "fields": [
+          {
+            "fieldPath": "operationId",
+            "columnName": "operationId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localRoomId",
+            "columnName": "localRoomId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localNoteId",
+            "columnName": "localNoteId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "remoteNoteId",
+            "columnName": "remoteNoteId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "retryCount",
+            "columnName": "retryCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastError",
+            "columnName": "lastError",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "operationId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_local_note_operations_localRoomId_status_createdAt",
+            "unique": false,
+            "columnNames": [
+              "localRoomId",
+              "status",
+              "createdAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_note_operations_localRoomId_status_createdAt` ON `${TABLE_NAME}` (`localRoomId`, `status`, `createdAt`)"
+          },
+          {
+            "name": "index_local_note_operations_localRoomId_localNoteId",
+            "unique": false,
+            "columnNames": [
+              "localRoomId",
+              "localNoteId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_note_operations_localRoomId_localNoteId` ON `${TABLE_NAME}` (`localRoomId`, `localNoteId`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '40680672f77e43d01901df0b46eca38d')"
+    ]
+  }
+}

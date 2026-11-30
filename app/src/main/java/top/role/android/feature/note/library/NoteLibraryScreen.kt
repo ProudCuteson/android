@@ -49,15 +49,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import top.role.android.core.database.note.LocalNoteEntity
-import top.role.android.core.database.note.effectiveRemoteStatus
+import top.role.android.core.data.note.sync.NoteLifecycleOperationService
+import top.role.android.core.database.note.entity.LocalNoteEntity
 import top.role.android.core.database.note.repository.LocalNoteRepository
-import top.role.android.core.model.note.NoteRemoteStatus
 
 @Composable
 fun NoteLibraryScreen(
-    localRoomId: string,
+    localRoomId: String,
     localNoteRepository: LocalNoteRepository,
+    operationService: NoteLifecycleOperationService,
     onBack: () -> Unit,
     onOpenNote: (String) -> Unit,
     onCreateNote: () -> Unit,
@@ -67,8 +67,9 @@ fun NoteLibraryScreen(
         viewModel(
             factory =
                 NoteLibraryViewModelFactory(
-                    localOwnerUserId = localOwnerUserId,
-                    noteLocalRepository = noteLocalRepository,
+                    localRoomId = localRoomId,
+                    localNoteRepository = localNoteRepository,
+                    operationService = operationService,
                 )
         )
 
@@ -122,11 +123,11 @@ fun NoteLibraryScreen(
             ) {
                 items(
                     items = state.notes,
-                    key = { note -> note.localKey },
+                    key = { note -> note.localNoteId },
                 ) { note ->
                     NoteLibraryRow(
                         note = note,
-                        onClick = { onOpenNote(note.localKey) },
+                        onClick = { onOpenNote(note.localNoteId) },
                         onTogglePinned = { viewModel.togglePinned(note) },
                         onArchive = { viewModel.archiveNote(note) },
                         onRestore = { viewModel.restoreNote(note) },
@@ -296,6 +297,9 @@ private fun NoteLibraryRow(
         mutableStateOf(false)
     }
 
+    val isActive = note.status == "active"
+    val isArchived = note.status == "archived"
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -374,12 +378,11 @@ private fun NoteLibraryRow(
                             },
                         )
 
-                        if (
-                            note.effectiveRemoteStatus == NoteRemoteStatus.Archived
-                        ) {
+                        if (isArchived) {
+
                             DropdownMenuItem(
                                 text = {
-                                    Text(text = "取消归档")
+                                    Text("取消归档")
                                 },
                                 leadingIcon = {
                                     Icon(
@@ -392,10 +395,12 @@ private fun NoteLibraryRow(
                                     onRestore()
                                 },
                             )
-                        } else {
+
+                        } else if (isActive) {
+
                             DropdownMenuItem(
                                 text = {
-                                    Text( text = "归档" )
+                                    Text("归档")
                                 },
                                 leadingIcon = {
                                     Icon(
@@ -463,15 +468,14 @@ private fun NoteLibraryRow(
                     )
                 }
 
-                if (
-                    note.effectiveRemoteStatus == NoteRemoteStatus.Archived
-                ) {
+                if (isArchived) {
                     Text(
                         text = "已归档",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+
             }
         }
     }

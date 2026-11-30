@@ -1,3 +1,7 @@
+// Service 负责决定如何处理，
+// Repository 负责保证本地事务的正确性，
+// SyncEngine 负责实际执行远端任务。
+
 package top.role.android.core.data.note.sync
 
 import kotlinx.coroutines.CancellationException

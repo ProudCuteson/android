@@ -7,12 +7,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import top.role.android.core.database.note.LocalNoteEntity
+import kotlinx.coroutines.CancellationException
+
+import top.role.android.core.database.note.entity.LocalNoteEntity
+import top.role.android.core.database.note.repository.LocalNoteRepository
+import top.role.android.core.data.note.sync.NoteLifecycleOperationService
 
 class NoteLibraryViewModel(
-    private val localOwnerUserId: String,
-    private val noteLocalRepository:
-    NoteLocalRepository,
+    private val localRoomId: String,
+    private val localNoteRepository: LocalNoteRepository,
+    private val operationService: NoteLifecycleOperationService,
 ) : ViewModel() {
 
     private val _uiState =
@@ -37,16 +41,14 @@ class NoteLibraryViewModel(
         section: NoteLibrarySection,
     ) {
         if (
-            _uiState.value.selectedSection ==
-            section
+            _uiState.value.selectedSection == section
         ) {
             return
         }
 
         _uiState.value =
             _uiState.value.copy(
-                selectedSection =
-                    section,
+                selectedSection = section,
             )
 
         observeCurrent()
@@ -57,11 +59,9 @@ class NoteLibraryViewModel(
     fun updateSearchQuery(
         value: String,
     ) {
-        _uiState.value =
-            _uiState.value.copy(
-                searchQuery =
-                    value,
-            )
+        _uiState.value = _uiState.value.copy(
+            searchQuery = value,
+        )
 
         observeCurrent()
     }
@@ -73,54 +73,41 @@ class NoteLibraryViewModel(
 
         observeJob =
             viewModelScope.launch {
-                val state =
-                    _uiState.value
+                val state = _uiState.value
+                val query = state.searchQuery.trim()
 
-                val query =
-                    state.searchQuery
-                        .trim()
-
-                val flow =
-                    if (
-                        query.isNotEmpty()
-                    ) {
-                        /*
-                         * 第一版搜索只查 Active Library。
-                         *
-                         * Archived 搜索以后如果需要，
-                         * 可以再增加独立 scope。
-                         */
-                        noteLocalRepository
-                            .searchNotes(
-                                localOwnerUserId = localOwnerUserId,
-                                query = query,
-                            )
+                val flow = if (query.isNotEmpty()) {
+                    localNoteRepository
+                        .searchNotes(
+                            localRoomId = localRoomId,
+                            query = query,
+                        )
                     } else {
                         when (
                             state.selectedSection
                         ) {
                             NoteLibrarySection.Recent ->
-                                noteLocalRepository
+                                localNoteRepository
                                     .observeRecentNotes(
-                                        localOwnerUserId = localOwnerUserId,
+                                        localRoomId = localRoomId,
                                     )
 
                             NoteLibrarySection.Pinned ->
-                                noteLocalRepository
+                                localNoteRepository
                                     .observePinnedNotes(
-                                        localOwnerUserId = localOwnerUserId,
+                                        localRoomId = localRoomId,
                                     )
 
                             NoteLibrarySection.Diary ->
-                                noteLocalRepository
+                                localNoteRepository
                                     .observeDiaryNotes(
-                                        localOwnerUserId = localOwnerUserId,
+                                        localRoomId = localRoomId,
                                     )
 
                             NoteLibrarySection.Archived ->
-                                noteLocalRepository
+                                localNoteRepository
                                     .observeArchivedNotes(
-                                        localOwnerUserId = localOwnerUserId,
+                                        localRoomId = localRoomId,
                                     )
                         }
                     }
@@ -143,25 +130,15 @@ class NoteLibraryViewModel(
     ) {
         viewModelScope.launch {
             try {
-                noteLocalRepository
-                    .setPinned(
-                        note =
-                            note,
-
-                        pinned =
-                            !note.pinned,
-                    )
-
-                /*
-                 * setPinned() Repository 内已经 requestSync，
-                 * 这里不需要重复唤醒。
-                 */
-            } catch (
-                error: Throwable
-            ) {
+                localNoteRepository.setPinned(
+                    note = note,
+                    pinned = !note.pinned,
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
                 setError(
-                    error.message
-                        ?: "更新置顶状态失败",
+                    error.message ?: "更新置顶状态失败",
                 )
             }
         }
@@ -174,99 +151,57 @@ class NoteLibraryViewModel(
     ) {
         viewModelScope.launch {
             try {
-                val marked =
-                    noteLocalRepository
-                        .markForArchive(
-                            note =
-                                note,
-                        )
-
-                marked
-                    .localOwnerUserId
-                    .let { owner ->
-                        noteLocalRepository
-                            .requestSync(
-                                localOwnerUserId = owner,
-                            )
-                    }
-            } catch (
-                error: Throwable
-            ) {
+                operationService.archiveNote(
+                    localRoomId = localRoomId,
+                    localNoteId = note.localNoteId,
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
                 setError(
-                    error.message
-                        ?: "归档记录失败",
+                    error.message ?: "归档记录失败",
                 )
             }
         }
     }
 
-    // MARK: - Restore
+// MARK: - Restore
 
     fun restoreNote(
         note: LocalNoteEntity,
     ) {
         viewModelScope.launch {
             try {
-                val marked = noteLocalRepository
-                    .markForRestore(
-                        note = note,
-                    )
-
-                marked
-                    .localOwnerUserId
-                    .let { owner ->
-                        noteLocalRepository
-                            .requestSync(
-                                localOwnerUserId = owner,
-                            )
-                    }
-            } catch (
-                error: Throwable
-            ) {
+                operationService.restoreNote(
+                    localRoomId = localRoomId,
+                    localNoteId = note.localNoteId,
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
                 setError(
-                    error.message
-                        ?: "取消归档失败",
+                    error.message ?: "取消归档失败",
                 )
             }
         }
     }
 
-    // MARK: - Delete
+// MARK: - Delete
 
     fun deleteNote(
         note: LocalNoteEntity,
     ) {
         viewModelScope.launch {
             try {
-                val marked =
-                    noteLocalRepository
-                        .markForDelete(
-                            note =
-                                note,
-                        )
-
-                /*
-                 * null：
-                 * 从未上传的本地 Note
-                 * 已经直接从 Room 删除。
-                 *
-                 * non-null：
-                 * 等待 lifecycle soft delete。
-                 */
-                marked
-                    ?.localOwnerUserId
-                    ?.let { owner ->
-                        noteLocalRepository
-                            .requestSync(
-                                localOwnerUserId = owner,
-                            )
-                    }
-            } catch (
-                error: Throwable
-            ) {
+                operationService.deleteNote(
+                    localRoomId = localRoomId,
+                    localNoteId = note.localNoteId,
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
                 setError(
-                    error.message
-                        ?: "删除记录失败",
+                    error.message ?: "删除记录失败",
                 )
             }
         }

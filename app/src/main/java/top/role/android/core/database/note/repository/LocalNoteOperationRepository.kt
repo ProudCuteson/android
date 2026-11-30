@@ -1,9 +1,9 @@
-
 package top.role.android.core.database.note.repository
 
 import androidx.room.withTransaction
 import top.role.android.core.database.NoteDatabase
 import top.role.android.core.database.note.entity.LocalNoteOperationEntity
+import top.role.android.core.model.note.NoteSyncState
 
 class LocalNoteOperationRepository(
     private val database: NoteDatabase,
@@ -58,7 +58,30 @@ class LocalNoteOperationRepository(
                 "NOTE_OPERATION_REMOTE_ID_MISMATCH"
             }
 
+            require(
+                note.syncState == NoteSyncState.Synced.rawValue &&
+                        note.pendingSnapshotJson == null
+            ) {
+                "NOTE_REQUIRES_SYNC_BEFORE_LIFECYCLE"
+            }
+
+            val hasUnfinished =
+                operationDao.hasUnfinishedOperations(
+                    localRoomId = operation.localRoomId,
+                    localNoteId = operation.localNoteId,
+                    unfinishedStates = listOf(
+                        PENDING,
+                        PROCESSING,
+                        FAILED,
+                    ),
+                )
+
+            require(!hasUnfinished) {
+                "NOTE_HAS_UNFINISHED_OPERATION"
+            }
+
             operationDao.insert(operation)
+
         }
     }
 

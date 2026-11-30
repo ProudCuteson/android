@@ -25,6 +25,9 @@ import top.role.android.core.database.note.repository.LocalNoteRepository
 import top.role.android.core.model.note.content.BlockContent
 import top.role.android.core.model.note.content.NoteContentCodec
 import top.role.android.core.data.note.ai.NoteAiRemoteDataSource
+import top.role.android.core.model.image.NoteImageUploadState
+import top.role.android.core.model.note.NoteSyncState
+import top.role.android.core.model.note.media.NoteMediaCodec
 
 class NoteEditorViewModel(
     private val localRoomId: String,
@@ -62,6 +65,11 @@ class NoteEditorViewModel(
     // Ai Run
     val aiSuggestionMode: NoteAiMode? = null
     private var lastAiRunAt: Long = 0L
+
+    private fun refreshImages() {
+        updateImageUiState()
+        resolveMissingRemotePreviews()
+    }
 
 
     init {
@@ -105,6 +113,8 @@ class NoteEditorViewModel(
                         NoteEditorMode.Reading
                     },
                 )
+
+                refreshImages()
 
                 observeCurrentNote(note.localNoteId)
                 observeCurrentNoteImages(note.localNoteId)
@@ -226,16 +236,15 @@ class NoteEditorViewModel(
 
         val previous = _uiState.value
 
+        val mediaChanged =
+            currentNote?.mediaJson != note.mediaJson
+
         currentNote = note
 
         val baseState = NoteEditorUiState.fromNote(note)
 
-        /*
-         * Editing:
-         * 保留尚未保存的编辑器内容。
-         * 只更新 Room 提供的主体元数据。
-         */
         if (previous.isEditing) {
+
             _uiState.value = baseState.copy(
                 title = previous.title,
                 text = previous.text,
@@ -245,16 +254,21 @@ class NoteEditorViewModel(
                 mode = NoteEditorMode.Editing,
                 errorMessage = previous.errorMessage,
             )
-            return
+
+        } else {
+
+            _uiState.value = baseState.copy(
+                images = previous.images,
+                mode = NoteEditorMode.Reading,
+                errorMessage = note.lastSyncError,
+            )
         }
 
-        // Reading: 完整接受 Room 最新状态。
+        // 仅当 Media 发生变化时重新构建图片列表。
 
-        _uiState.value = baseState.copy(
-            images = previous.images,
-            mode = NoteEditorMode.Reading,
-            errorMessage = note.lastSyncError,
-        )
+        if (mediaChanged) {
+            refreshImages()
+        }
     }
 
     // MARK: - Mode
@@ -279,11 +293,7 @@ class NoteEditorViewModel(
 
         if (!state.isEditing) return
 
-        if (
-            state.title.isBlank() &&
-            state.text.isBlank() &&
-            state.images.isEmpty()
-        ) {
+        if (state.isContentEmpty) {
             _uiState.value = state.copy(
                 errorMessage = "标题、正文和图片不能同时为空",
             )
@@ -595,27 +605,31 @@ class NoteEditorViewModel(
 
         return try {
 
-            val updated = if (state.contentJson != null) {
-
-                localNoteRepository.updateRichContent(
-                    note = note,
-                    title = state.title,
-                    text = state.text,
-                    contentJson = state.contentJson,
+            val contentJson = state.contentJson
+                ?: NoteContentCodec.stringify(
+                    NoteContentCodec.fromPlainText(
+                        state.text,
+                    )
                 )
 
-            } else {
-
-                localNoteRepository.updateContent(
-                    note = note,
-                    title = state.title,
-                    text = state.text,
-                )
-            }
+            val updated = localNoteRepository.updateRichContent(
+                note = note,
+                title = state.title,
+                text = state.text,
+                contentJson = contentJson,
+            )
 
             currentNote = updated
 
             _uiState.value = _uiState.value.copy(
+                contentJson = if (
+                    _uiState.value.text == state.text &&
+                    _uiState.value.contentJson == state.contentJson
+                ) {
+                    updated.contentJson
+                } else {
+                    _uiState.value.contentJson
+                },
                 errorMessage = null,
             )
 
@@ -696,6 +710,8 @@ class NoteEditorViewModel(
         }
     }
 
+    /// 目前这个方法存在直接删除已经同步过的 Note 的可能。
+    /// 在 Lifecycle 完整接入之前，先限制自动清理的范围。
     suspend fun flushAndCleanup() {
 
         saveJob?.cancel()
@@ -704,6 +720,16 @@ class NoteEditorViewModel(
         if (!isEditingCurrentNote()) return
 
         val note = saveCurrentContent() ?: return
+
+        // 仅清理尚未提交过的本地空记录。
+        if (
+            note.remoteNoteId != null ||
+            note.pendingSnapshotJson != null ||
+            note.submittedRevision != null ||
+            note.syncState != NoteSyncState.LocalOnly.rawValue
+        ) {
+            return
+        }
 
         if (!isEmptyNote(note)) return
 
@@ -728,6 +754,16 @@ class NoteEditorViewModel(
             return false
         }
 
+        // 已经纳入 Note 的 Media 引用。
+        if (
+            NoteMediaCodec.readModel(
+                note.mediaJson,
+            ).isNotEmpty()
+        ) {
+            return false
+        }
+
+        // 尚未完成交付的本地图片任务。
         return noteImageService.listImages(
             localRoomId = localRoomId,
             localNoteId = note.localNoteId,
@@ -781,19 +817,50 @@ class NoteEditorViewModel(
 
                 currentImageEntities = images
 
-                updateImageUiState()
-
-                resolveMissingRemotePreviews(images)
+                refreshImages()
             }
         }
     }
 
     private fun updateImageUiState() {
 
-        _uiState.value = _uiState.value.copy(
-            images = currentImageEntities.map {
-                it.toEditorImageUi()
+        // 1. Note 中已提交的 Media 引用。
+
+        val mediaImages = NoteMediaCodec.extractImages(
+            currentNote?.mediaJson,
+        )
+
+        val committedImages = mediaImages.mapIndexed { index, media ->
+
+            NoteEditorImageUi(
+                localImageKey = "media:${media.imageId}:$index",
+                imageId = media.imageId,
+                displayUrl = remotePreviewUrls[media.imageId],
+                uploadState = NoteImageUploadState.Uploaded,
+                uploadError = null,
+            )
+        }
+
+        // 2. 已经纳入 Media 的 imageId。
+
+        val committedImageIds = mediaImages
+            .map { it.imageId }
+            .toSet()
+
+        // 3. 尚未纳入 Media 的本地图片任务。
+
+        val localImages = currentImageEntities
+            .filter { image ->
+                image.imageId !in committedImageIds
             }
+            .map { image ->
+                image.toEditorImageUi()
+            }
+
+        // 4. 合并展示。
+
+        _uiState.value = _uiState.value.copy(
+            images = committedImages + localImages,
         )
     }
 
@@ -811,22 +878,21 @@ class NoteEditorViewModel(
             localImageKey = localImageId,
             imageId = imageId,
             displayUrl = localUrl ?: remoteUrl,
-            uploadState = uploadState,
+            uploadState = NoteImageUploadState.fromRaw(uploadState)
+                ?: NoteImageUploadState.Failed,
             uploadError = uploadError,
         )
     }
 
     // MARK: - Remote Preview
 
-    private fun resolveMissingRemotePreviews(
-        images: List<LocalNoteImageEntity>,
-    ) {
+    private fun resolveMissingRemotePreviews() {
 
-        val imageIds = images
+        val imageIds = _uiState.value.images
             .asSequence()
-            .filter { it.localPath.isBlank() }
-            .mapNotNull {
-                it.imageId?.takeIf(String::isNotBlank)
+            .filter { it.displayUrl.isNullOrBlank() }
+            .mapNotNull { image ->
+                image.imageId?.takeIf(String::isNotBlank)
             }
             .distinct()
             .filter { it !in remotePreviewUrls }
@@ -839,11 +905,34 @@ class NoteEditorViewModel(
 
             viewModelScope.launch {
                 try {
-                    // 预览地址解析暂时保留原有实现位置。
-                    // 后续接入 ImageRepository.getPreviewUrl。
+
+                    val preview = noteImageService.getPreview(
+                        imageId = imageId,
+                    )
+
+                    if (
+                        preview.imageId == imageId &&
+                        preview.url.isNotBlank()
+                    ) {
+                        remotePreviewUrls[imageId] = preview.url
+                    }
+
+                } catch (error: CancellationException) {
+
+                    throw error
+
+                } catch (error: Exception) {
+
+                    android.util.Log.w(
+                        "NoteImage",
+                        "Resolve preview failed: $imageId",
+                        error,
+                    )
 
                 } finally {
+
                     resolvingPreviewImageIds -= imageId
+
                     updateImageUiState()
                 }
             }
@@ -901,6 +990,12 @@ class NoteEditorViewModel(
     }
 
     fun removeImage(localImageId: String) {
+        if (!_uiState.value.canEdit) return
+
+        // TODO: 后续实现 Media 引用删除。
+        if (localImageId.startsWith("media:")) {
+            return
+        }
 
         if (!_uiState.value.canEdit) return
 
@@ -1089,26 +1184,6 @@ class NoteEditorViewModel(
             aiErrorMessage = null,
         )
     }
-
-    // sync
-    // MARK: - Sync
-
-    private suspend fun requestSync() {
-        val note = currentNote ?: return
-
-        // TODO:
-        // 1. 检查是否存在待同步内容
-        // 2. 构建同步快照
-        // 3. 交给 NoteSyncCoordinator
-        // 4. 更新同步状态
-    }
-
-    private suspend fun syncAfterSave() {
-        // 暂时只保留调用入口
-        requestSync()
-    }
-
-    // MARK: - Conflict
 
     fun resolveConflictUsingRemote(
         onDeleted: () -> Unit,

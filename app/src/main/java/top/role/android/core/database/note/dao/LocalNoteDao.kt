@@ -108,6 +108,86 @@ interface LocalNoteDao {
         remoteNoteIds: List<String>,
     ): List<LocalNoteEntity>
 
+    // MARK: - Day Home
+
+    @Query("""
+    SELECT * FROM local_notes
+    WHERE localRoomId = :localRoomId
+      AND status = 'active'
+      AND dayKey >= :startDayKey
+      AND dayKey < :endDayKeyExclusive
+    ORDER BY dayKey DESC, localUpdatedAt DESC
+""")
+    fun observeMonthNotesForDayHome(
+        localRoomId: String,
+        startDayKey: String,
+        endDayKeyExclusive: String,
+    ): Flow<List<LocalNoteEntity>>
+
+    // MARK: - Library
+
+    @Query("""
+    SELECT * FROM local_notes
+    WHERE localRoomId = :localRoomId
+      AND status = 'active'
+    ORDER BY localUpdatedAt DESC
+""")
+    fun observeRecentNotes(
+        localRoomId: String,
+    ): Flow<List<LocalNoteEntity>>
+
+
+    @Query("""
+    SELECT * FROM local_notes
+    WHERE localRoomId = :localRoomId
+      AND status = 'active'
+      AND pinned = 1
+    ORDER BY localUpdatedAt DESC
+""")
+    fun observePinnedNotes(
+        localRoomId: String,
+    ): Flow<List<LocalNoteEntity>>
+
+
+    @Query("""
+    SELECT * FROM local_notes
+    WHERE localRoomId = :localRoomId
+      AND status = 'active'
+      AND dayKey IS NOT NULL
+    ORDER BY dayKey DESC, localUpdatedAt DESC
+""")
+    fun observeDiaryNotes(
+        localRoomId: String,
+    ): Flow<List<LocalNoteEntity>>
+
+
+    @Query("""
+    SELECT * FROM local_notes
+    WHERE localRoomId = :localRoomId
+      AND status = 'archived'
+    ORDER BY localUpdatedAt DESC
+""")
+    fun observeArchivedNotes(
+        localRoomId: String,
+    ): Flow<List<LocalNoteEntity>>
+
+
+// MARK: - Search
+
+    @Query("""
+    SELECT * FROM local_notes
+    WHERE localRoomId = :localRoomId
+      AND status = 'active'
+      AND (
+          INSTR(LOWER(title), LOWER(:query)) > 0
+          OR INSTR(LOWER(text), LOWER(:query)) > 0
+      )
+    ORDER BY localUpdatedAt DESC
+""")
+    fun searchNotes(
+        localRoomId: String,
+        query: String,
+    ): Flow<List<LocalNoteEntity>>
     // MARK: - Update
 
     @Update
