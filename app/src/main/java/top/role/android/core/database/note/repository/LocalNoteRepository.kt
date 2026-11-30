@@ -15,6 +15,7 @@ class LocalNoteRepository(
 
     private val roomDao = database.localRoomDao()
     private val noteDao = database.localNoteDao()
+    private val imageDao = database.localNoteImageDao()
 
     companion object {
         val SYNC_LOCAL_ONLY = NoteSyncState.LocalOnly.rawValue
@@ -620,6 +621,12 @@ class LocalNoteRepository(
         )
     }
 
+    fun observeCountByRoom(
+        localRoomId: String,
+    ): Flow<Int> {
+        return noteDao.observeCountByRoom(localRoomId)
+    }
+
     private suspend fun requireGuestLifecycleNote(
         localRoomId: String,
         localNoteId: String,
@@ -933,6 +940,138 @@ class LocalNoteRepository(
             noteDao.update(updated)
 
             updated
+        }
+    }
+
+    // MARK: - Adoption
+
+    /**
+     * 将 Guest Room 中的一条纯本地 Note 认领到当前 User Room。
+     *
+     * 只修改：
+     * - Note.localRoomId
+     * - Note.syncState
+     * - 图片记录的 localRoomId
+     *
+     * onlyDay 冲突时，由用户指定降级哪一篇。
+     */
+    suspend fun adoptGuestNote(
+        guestRoomId: String,
+        targetRoomId: String,
+        localNoteId: String,
+        downgradeNoteId: String? = null,
+    ): LocalNoteEntity {
+
+        require(guestRoomId.isNotBlank()) {
+            "GUEST_ROOM_ID_REQUIRED"
+        }
+
+        require(targetRoomId.isNotBlank()) {
+            "TARGET_ROOM_ID_REQUIRED"
+        }
+
+        require(localNoteId.isNotBlank()) {
+            "LOCAL_NOTE_ID_REQUIRED"
+        }
+
+        require(guestRoomId != targetRoomId) {
+            "ADOPTION_ROOM_MUST_BE_DIFFERENT"
+        }
+
+        return database.withTransaction {
+
+            // 1. 验证 Guest Room 和 Note。
+            val sourceRoom = roomDao.findById(guestRoomId)
+                ?: error("GUEST_ROOM_NOT_FOUND")
+
+            require(sourceRoom.remoteUserId == null) {
+                "SOURCE_ROOM_IS_NOT_GUEST"
+            }
+
+            val targetRoom = roomDao.findById(targetRoomId)
+                ?: error("TARGET_ROOM_NOT_FOUND")
+
+            require(!targetRoom.remoteUserId.isNullOrBlank()) {
+                "TARGET_ROOM_IS_NOT_USER"
+            }
+
+            val sourceNote = requireGuestLifecycleNote(
+                localRoomId = guestRoomId,
+                localNoteId = localNoteId,
+            )
+
+            // 2. 检查 onlyDay 冲突。
+            var noteToAdopt = sourceNote
+
+            if (sourceNote.onlyDay) {
+
+                val dayKey = requireNotNull(sourceNote.dayKey) {
+                    "DAY_ONLY_REQUIRES_DAY_KEY"
+                }
+
+                val existingTargetNote = noteDao.findDayOnlyNote(
+                    localRoomId = targetRoomId,
+                    dayKey = dayKey,
+                )
+
+                if (existingTargetNote != null) {
+
+                    require(
+                        downgradeNoteId == sourceNote.localNoteId ||
+                                downgradeNoteId == existingTargetNote.localNoteId
+                    ) {
+                        "DAY_ONLY_CONFLICT_REQUIRES_SELECTION"
+                    }
+
+                    // 用户选择降级 Guest Note。
+                    if (downgradeNoteId == sourceNote.localNoteId) {
+
+                        noteToAdopt = sourceNote.copy(
+                            onlyDay = false,
+                        )
+
+                    } else {
+
+                        // 用户选择降级目标 Room 中原有的日记。
+                        noteDao.update(
+                            existingTargetNote.copy(
+                                onlyDay = false,
+                                localUpdatedAt = System.currentTimeMillis(),
+                            ),
+                        )
+                    }
+
+                } else {
+
+                    require(downgradeNoteId == null) {
+                        "UNEXPECTED_DOWNGRADE_SELECTION"
+                    }
+                }
+
+            } else {
+
+                require(downgradeNoteId == null) {
+                    "UNEXPECTED_DOWNGRADE_SELECTION"
+                }
+            }
+
+            // 3. 修改 Note 归属和同步状态。
+            val adoptedNote = noteToAdopt.copy(
+                localRoomId = targetRoomId,
+                syncState = SYNC_PENDING,
+            )
+
+            noteDao.update(adoptedNote)
+
+            // 4. 迁移关联的本地图片。
+            imageDao.moveImagesToRoom(
+                sourceRoomId = guestRoomId,
+                targetRoomId = targetRoomId,
+                localNoteId = localNoteId,
+                updatedAt = System.currentTimeMillis(),
+            )
+
+            adoptedNote
         }
     }
 

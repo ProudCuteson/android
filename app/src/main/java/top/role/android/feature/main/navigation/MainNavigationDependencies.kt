@@ -42,6 +42,7 @@ data class MainNavigationDependencies(
     val activeLocalRoomId: String,
     val authState: AuthState,
     val remoteOnline: Boolean,
+    val guestRoomId: String?,
     val localNoteRepository: LocalNoteRepository,
     val noteLifecycleOperationService: NoteLifecycleOperationService,
     val noteAiRemoteDataSource:NoteAiRemoteDataSource,

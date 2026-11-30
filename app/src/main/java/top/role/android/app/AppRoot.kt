@@ -251,6 +251,16 @@ fun AppRoot(
 
     val resolvedLocalRoomId = room.localRoomId
 
+    var guestRoomId by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    LaunchedEffect(Unit) {
+        guestRoomId =
+            appContainer.localRoomRepository
+                .getOrCreateGuestRoom()
+                .localRoomId
+    }
 
     // MARK: - Remote Identity
 
@@ -569,6 +579,8 @@ fun AppRoot(
 
 
                 // MARK: Note
+
+                guestRoomId = guestRoomId,
 
                 localNoteRepository =
                     appContainer.localNoteRepository,

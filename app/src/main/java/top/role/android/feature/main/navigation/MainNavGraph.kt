@@ -116,5 +116,10 @@ fun MainNavGraph(
             pdfDocumentLoader = pdfDocumentLoader,
         )
 
+        noteAdoptionNavGraph(
+            navController = navController,
+            dependencies = dependencies,
+        )
+
     }
 }

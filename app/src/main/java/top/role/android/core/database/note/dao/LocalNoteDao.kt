@@ -42,6 +42,14 @@ interface LocalNoteDao {
     ): Flow<List<LocalNoteEntity>>
 
     @Query("""
+    SELECT COUNT(*) FROM local_notes
+    WHERE localRoomId = :localRoomId
+""")
+    fun observeCountByRoom(
+        localRoomId: String,
+    ): Flow<Int>
+
+    @Query("""
     SELECT * FROM local_notes
     WHERE localRoomId = :localRoomId
       AND localNoteId = :localNoteId

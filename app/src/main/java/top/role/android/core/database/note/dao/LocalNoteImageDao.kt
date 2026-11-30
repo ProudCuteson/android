@@ -294,4 +294,26 @@ interface LocalNoteImageDao {
         updatedAt: Long,
     ): Int
 
+    // MARK: - Adoption
+
+    /**
+     * 将指定 Note 的图片记录迁移到目标 Room。
+     *
+     * 保留 localImageId、localNoteId、localPath、
+     * imageId、uploadState 等原有数据。
+     */
+    @Query("""
+    UPDATE local_note_images
+    SET localRoomId = :targetRoomId,
+        updatedAt = :updatedAt
+    WHERE localRoomId = :sourceRoomId
+      AND localNoteId = :localNoteId
+""")
+    suspend fun moveImagesToRoom(
+        sourceRoomId: String,
+        targetRoomId: String,
+        localNoteId: String,
+        updatedAt: Long,
+    ): Int
+
 }

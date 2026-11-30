@@ -9,8 +9,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.flow.map
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 
 import top.role.android.app.navigation.AccountRoute
 import top.role.android.app.navigation.ChatFriendLookupRoute
@@ -74,6 +75,7 @@ fun MainScreen(
     authState: AuthState,
     remoteOnline: Boolean,
 
+    guestRoomId: String?,
     localNoteRepository: LocalNoteRepository,
     noteLifecycleOperationService: NoteLifecycleOperationService,
     noteAiRemoteDataSource: NoteAiRemoteDataSource,
@@ -147,8 +149,20 @@ fun MainScreen(
             null
         }
 
-    // Adoption 后续重新接入。
-    val adoptionCount = 0
+    var adoptionCount by remember {
+        mutableIntStateOf(0)
+    }
+
+    LaunchedEffect(guestRoomId) {
+        val roomId = guestRoomId
+            ?: return@LaunchedEffect
+
+        localNoteRepository
+            .observeCountByRoom(roomId)
+            .collect { count ->
+                adoptionCount = count
+            }
+    }
 
     val baseShellState = resolveMainShellState(
         route = currentRoute,
@@ -156,10 +170,9 @@ fun MainScreen(
     )
 
     val shellState = baseShellState.copy(
-        showAdoption =
-            baseShellState.showAdoption &&
-                    authState is AuthState.SignedIn
-               //     && adoptionCount > 0,
+        showAdoption = baseShellState.showAdoption &&
+            authState is AuthState.SignedIn
+            && adoptionCount > 0,
     )
 
     val navigationDependencies =
@@ -168,6 +181,7 @@ fun MainScreen(
             authState,
             remoteOnline,
 
+            guestRoomId,
             localNoteRepository,
             noteLifecycleOperationService,
             noteAiRemoteDataSource,
@@ -218,6 +232,7 @@ fun MainScreen(
                 authState = authState,
                 remoteOnline = remoteOnline,
 
+                guestRoomId = guestRoomId,
                 localNoteRepository = localNoteRepository,
                 noteLifecycleOperationService = noteLifecycleOperationService,
                 noteAiRemoteDataSource = noteAiRemoteDataSource,

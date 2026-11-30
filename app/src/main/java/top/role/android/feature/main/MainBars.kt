@@ -110,7 +110,7 @@ fun MainTopBar(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.TaskAlt,
-                            contentDescription = "认领笔记",
+                            contentDescription = "认领",
                         )
                     }
                 }

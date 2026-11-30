@@ -2,13 +2,12 @@ package top.role.android.feature.note.adoption
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import top.role.android.core.auth.AuthState
-import top.role.android.core.data.note.NoteAdoptionLocalRepository
+import top.role.android.core.database.note.repository.LocalNoteRepository
 
 class NoteAdoptionViewModelFactory(
-    private val guestLocalOwnerId: String,
-    private val repository: NoteAdoptionLocalRepository,
-    private val initialAuthState: AuthState,
+    private val guestRoomId: String,
+    private val targetRoomId: String,
+    private val repository: LocalNoteRepository,
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
@@ -21,9 +20,9 @@ class NoteAdoptionViewModelFactory(
             )
         ) {
             return NoteAdoptionViewModel(
-                guestLocalOwnerId = guestLocalOwnerId,
+                guestRoomId = guestRoomId,
+                targetRoomId = targetRoomId,
                 repository = repository,
-                initialAuthState = initialAuthState,
             ) as T
         }
 
