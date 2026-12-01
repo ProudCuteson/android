@@ -76,31 +76,23 @@ fun EntityHeader(
                     modifier = Modifier.padding(
                         top = 14.dp,
                     ),
-                    style =
-                        MaterialTheme.typography.labelMedium,
-                    color =
-                        MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
-        val isManager =
-            entity.role == "owner" ||
-                    entity.role == "admin"
+        val isManager = entity.role == "owner" || entity.role == "admin"
 
         if (entity.isMember == true) {
             Text(
-                text =
-                    resolveMemberRoleLabel(
-                        entity.role,
-                    ),
-                modifier =
-                    Modifier.padding(
-                        top = 6.dp,
-                    ),
-                style =
-                    MaterialTheme.typography.labelMedium,
-                color =
-                    MaterialTheme.colorScheme.primary,
+                text = resolveMemberRoleLabel(
+                    entity.role,
+                ),
+                modifier = Modifier.padding(
+                    top = 6.dp,
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
             )
         }
 
@@ -134,8 +126,8 @@ fun EntityHeader(
                         onClick = onServiceClick,
                     ) {
                         Text(
-                            if (isManager) "管理请求"
-                            else "发起请求"
+                            if (isManager) "服务管理"
+                            else "专属服务"
                         )
                     }
                 }
@@ -160,52 +152,37 @@ private fun EntityIdentityRow(
         )
 
         Spacer(
-            modifier =
-                Modifier.width(14.dp),
+            modifier = Modifier.width(14.dp),
         )
 
         Column(
-            modifier =
-                Modifier.weight(1f),
+            modifier = Modifier.weight(1f),
         ) {
             Row(
-                verticalAlignment =
-                    Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text =
-                        entity.entityLabel,
-                    style =
-                        MaterialTheme.typography.labelMedium,
-                    color =
-                        MaterialTheme.colorScheme.primary,
+                    text = entity.entityLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
                 )
 
                 entity.number
                     ?.let { number ->
                         Text(
-                            text =
-                                " · No.${number.toInt()}",
-                            style =
-                                MaterialTheme.typography.labelMedium,
-                            color =
-                                MaterialTheme.colorScheme.onSurfaceVariant,
+                            text =  " · No.${number.toInt()}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
             }
 
             Text(
                 text = entity.title,
-                modifier =
-                    Modifier.padding(
-                        top = 4.dp,
-                    ),
-                style =
-                    MaterialTheme.typography.headlineSmall,
-                fontWeight =
-                    FontWeight.SemiBold,
-                color =
-                    MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = 4.dp),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
     }
@@ -215,50 +192,31 @@ private fun EntityIdentityRow(
 private fun EntityAvatar(
     entity: EntityDetail,
 ) {
-    val imageUrl =
-        entity.cover
-            ?.takeIf {
-                it.isNotBlank()
-            }
+    val imageUrl = entity.cover ?.takeIf { it.isNotBlank() }
 
     if (imageUrl != null) {
         PreviewableImage(
             imageUrl = imageUrl,
-            contentDescription =
-                entity.title,
+            contentDescription = entity.title,
             modifier = Modifier
                 .size(64.dp)
-                .clip(
-                    CircleShape,
-                ),
-            contentScale =
-                ContentScale.Crop,
+                .clip(CircleShape),
+            contentScale = ContentScale.Crop,
         )
     } else {
         Surface(
-            modifier =
-                Modifier.size(64.dp),
-            shape =
-                CircleShape,
-            color =
-                MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.size(64.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Box(
-                contentAlignment =
-                    Alignment.Center,
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text =
-                        entity.title
-                            .firstOrNull()
-                            ?.uppercase()
-                            ?: "S",
-                    style =
-                        MaterialTheme.typography.titleLarge,
-                    fontWeight =
-                        FontWeight.SemiBold,
-                    color =
-                        MaterialTheme.colorScheme.onSurface,
+                    text = entity.title.firstOrNull() ?.uppercase() ?: "S",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
@@ -272,20 +230,14 @@ private fun EntityTags(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement =
-            Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         tags
             .take(4)
             .forEach { tag ->
                 Surface(
-                    shape =
-                        RoundedCornerShape(
-                            999.dp
-                        ),
-                    color =
-                        MaterialTheme.colorScheme
-                            .surfaceContainerHighest,
+                    shape = RoundedCornerShape(999.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 ) {
                     Text(
                         text = tag,
@@ -293,10 +245,8 @@ private fun EntityTags(
                             horizontal = 10.dp,
                             vertical = 5.dp,
                         ),
-                        style =
-                            MaterialTheme.typography.labelSmall,
-                        color =
-                            MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

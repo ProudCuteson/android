@@ -84,36 +84,22 @@ internal fun ChatMessageRow(
     onOpenImage: (String) -> Unit,
 ) {
     Row(
-        modifier =
-            Modifier.fillMaxWidth(),
-
-        horizontalArrangement =
-            if (
-                message.mine
-            ) {
-                Arrangement.End
-            } else {
-                Arrangement.Start
-            },
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (message.mine) {
+            Arrangement.End
+        } else {
+            Arrangement.Start
+        },
     ) {
         Column(
-            horizontalAlignment =
-                if (
-                    message.mine
-                ) {
-                    Alignment.End
-                } else {
-                    Alignment.Start
-                },
-
-            modifier =
-                Modifier.fillMaxWidth(
-                    0.80f
-                ),
+            horizontalAlignment = if (message.mine) {
+                Alignment.End
+            } else {
+                Alignment.Start
+            },
+            modifier = Modifier.fillMaxWidth(0.80f),
         ) {
-            if (
-                !message.mine
-            ) {
+            if (!message.mine) {
                 message.sender
                     ?.displayName
                     ?.takeIf {
@@ -121,64 +107,33 @@ internal fun ChatMessageRow(
                     }
                     ?.let { name ->
                         Text(
-                            text =
-                                name,
-
-                            style =
-                                MaterialTheme
-                                    .typography
-                                    .labelSmall,
-
-                            color =
-                                MaterialTheme
-                                    .colorScheme
-                                    .onSurfaceVariant,
-
-                            modifier =
-                                Modifier.padding(
-                                    start = 4.dp,
-                                    bottom = 3.dp,
-                                ),
+                            text = name,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(
+                                start = 4.dp,
+                                bottom = 3.dp,
+                            ),
                         )
                     }
             }
 
             ChatMessageBubble(
-                message =
-                    message,
-
-                imagePreviewRepository =
-                    imagePreviewRepository,
-
-                onLongClick =
-                    onLongClick,
-
-                onOpenImage =
-                    onOpenImage,
+                message = message,
+                imagePreviewRepository = imagePreviewRepository,
+                onLongClick = onLongClick,
+                onOpenImage = onOpenImage,
             )
 
             Text(
-                text =
-                    formatMessageTime(
-                        message.createdAt
-                    ),
-
-                style =
-                    MaterialTheme
-                        .typography
-                        .labelSmall,
-
-                color =
-                    MaterialTheme
-                        .colorScheme
-                        .onSurfaceVariant,
-
-                modifier =
-                    Modifier.padding(
-                        start = 4.dp,
-                        top = 3.dp,
-                        end = 4.dp,
-                    ),
+                text = formatMessageTime(message.createdAt),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(
+                    start = 4.dp,
+                    top = 3.dp,
+                    end = 4.dp,
+                ),
             )
         }
     }
@@ -191,109 +146,58 @@ private fun ChatMessageBubble(
     onLongClick: () -> Unit,
     onOpenImage: (String) -> Unit,
 ) {
-    val backgroundColor =
-        if (
-            message.mine
-        ) {
-            MaterialTheme
-                .colorScheme
-                .primaryContainer
-        } else {
-            MaterialTheme
-                .colorScheme
-                .surfaceVariant
-        }
+    val backgroundColor = if (message.mine) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
 
-    val contentColor =
-        if (
-            message.mine
-        ) {
-            MaterialTheme
-                .colorScheme
-                .onPrimaryContainer
-        } else {
-            MaterialTheme
-                .colorScheme
-                .onSurfaceVariant
-        }
+    val contentColor = if (message.mine) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
 
-    val shape =
-        if (
-            message.mine
-        ) {
-            RoundedCornerShape(
-                topStart =
-                    16.dp,
-
-                topEnd =
-                    16.dp,
-
-                bottomStart =
-                    16.dp,
-
-                bottomEnd =
-                    5.dp,
-            )
-        } else {
-            RoundedCornerShape(
-                topStart =
-                    16.dp,
-
-                topEnd =
-                    16.dp,
-
-                bottomStart =
-                    5.dp,
-
-                bottomEnd =
-                    16.dp,
-            )
-        }
+    val shape = if (message.mine) {
+        RoundedCornerShape(
+            topStart = 16.dp,
+            topEnd = 16.dp,
+            bottomStart = 16.dp,
+            bottomEnd = 5.dp,
+        )
+    } else {
+        RoundedCornerShape(
+            topStart = 16.dp,
+            topEnd = 16.dp,
+            bottomStart = 5.dp,
+            bottomEnd = 16.dp,
+        )
+    }
 
     Column(
-        modifier =
-            Modifier
-                .clip(
-                    shape
-                )
-                .combinedClickable(
-                    onClick = {},
-                    onLongClick =
-                        onLongClick,
-                )
-                .then(
-                    Modifier
-                        .padding(0.dp)
-                )
-                .background(
-                    color =
-                        backgroundColor,
-
-                    shape =
-                        shape,
-                )
-                .padding(
-                    horizontal =
-                        13.dp,
-
-                    vertical =
-                        9.dp,
-                ),
+        modifier = Modifier
+            .clip(shape)
+            .combinedClickable(
+                onClick = {},
+                onLongClick = onLongClick,
+            )
+            .then(Modifier.padding(0.dp))
+            .background(
+                color = backgroundColor,
+                shape = shape,
+            )
+            .padding(
+                horizontal = 13.dp,
+                vertical = 9.dp,
+            ),
     ) {
         if (
             message.deletedAt != null
         ) {
             Text(
-                text =
-                    "消息已撤回",
-
-                color =
-                    contentColor,
-
-                style =
-                    MaterialTheme
-                        .typography
-                        .bodyMedium,
+                text = "消息已撤回",
+                color = contentColor,
+                style = MaterialTheme.typography.bodyMedium,
             )
 
             return
@@ -301,74 +205,38 @@ private fun ChatMessageBubble(
 
         message.replyTo?.let { reply ->
             ChatReplyPreview(
-                reply =
-                    reply,
-
-                imagePreviewRepository =
-                    imagePreviewRepository,
-
-                contentColor =
-                    contentColor,
+                reply = reply,
+                imagePreviewRepository = imagePreviewRepository,
+                contentColor = contentColor,
             )
 
-            Spacer(
-                modifier =
-                    Modifier.height(
-                        7.dp
-                    )
-            )
+            Spacer(modifier = Modifier.height(7.dp))
         }
 
-        when (
-            message.kind
-        ) {
+        when (message.kind) {
             "text" -> {
                 Text(
-                    text =
-                        message.text
-                            .orEmpty(),
-
-                    color =
-                        contentColor,
-
-                    style =
-                        MaterialTheme
-                            .typography
-                            .bodyMedium,
+                    text = message.text.orEmpty(),
+                    color = contentColor,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
 
             "image" -> {
                 ChatImageMessageContent(
-                    message =
-                        message,
-
-                    contentColor =
-                        contentColor,
-
-                    imagePreviewRepository =
-                        imagePreviewRepository,
-
-                    onOpenImage =
-                        onOpenImage,
-
-                    onLongClick =
-                        onLongClick,
+                    message = message,
+                    contentColor = contentColor,
+                    imagePreviewRepository = imagePreviewRepository,
+                    onOpenImage = onOpenImage,
+                    onLongClick = onLongClick,
                 )
             }
 
             else -> {
                 Text(
-                    text =
-                        "[${message.kind}]",
-
-                    color =
-                        contentColor,
-
-                    style =
-                        MaterialTheme
-                            .typography
-                            .bodyMedium,
+                    text = "[${message.kind}]",
+                    color = contentColor,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
         }
@@ -377,84 +245,44 @@ private fun ChatMessageBubble(
 
 @Composable
 private fun ChatReplyPreview(
-    reply:
-    MobileChatReplyPreview,
-
-    imagePreviewRepository:
-    ChatImagePreviewRepository,
-
-    contentColor:
-    Color,
+    reply: MobileChatReplyPreview,
+    imagePreviewRepository: ChatImagePreviewRepository,
+    contentColor: Color,
 ) {
     Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(
-                    RoundedCornerShape(
-                        8.dp
-                    )
-                )
-                .padding(
-                    horizontal = 9.dp,
-                    vertical = 7.dp,
-                ),
-
-        horizontalArrangement =
-            Arrangement.spacedBy(
-                8.dp
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .padding(
+                horizontal = 9.dp,
+                vertical = 7.dp,
             ),
-
-        verticalAlignment =
-            Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         if (
             !reply.deleted &&
             reply.kind == "image"
         ) {
             reply.imageId
-                ?.takeIf {
-                    it.isNotBlank()
-                }
-                ?.let { imageId ->
-                    ChatImagePreview(
-                        imageId =
-                            imageId,
-
-                        kind =
-                            "thumb",
-
-                        repository =
-                            imagePreviewRepository,
-
-                        modifier =
-                            Modifier
-                                .width(
-                                    42.dp
-                                )
-                                .height(
-                                    42.dp
-                                )
-                                .clip(
-                                    RoundedCornerShape(
-                                        7.dp
-                                    )
-                                ),
-
-                        contentDescription =
-                            "回复图片",
-
-                        contentScale =
-                            ContentScale.Crop,
-                    )
-                }
+            ?.takeIf { it.isNotBlank() }
+            ?.let { imageId ->
+                ChatImagePreview(
+                    imageId = imageId,
+                    kind = "thumb",
+                    repository = imagePreviewRepository,
+                    modifier = Modifier
+                        .width(42.dp)
+                        .height(42.dp)
+                        .clip(RoundedCornerShape(7.dp)),
+                    contentDescription = "回复图片",
+                    contentScale = ContentScale.Crop,
+                )
+            }
         }
 
         Column(
-            modifier =
-                Modifier.weight(
-                    1f
-                ),
+            modifier = Modifier.weight(1f),
         ) {
             reply.senderName
                 ?.takeIf {
@@ -462,62 +290,28 @@ private fun ChatReplyPreview(
                 }
                 ?.let { name ->
                     Text(
-                        text =
-                            name,
-
-                        style =
-                            MaterialTheme
-                                .typography
-                                .labelSmall,
-
-                        color =
-                            contentColor.copy(
-                                alpha =
-                                    0.75f
-                            ),
-
-                        maxLines =
-                            1,
-
-                        overflow =
-                            TextOverflow.Ellipsis,
+                        text = name,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = contentColor.copy(alpha = 0.75f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
             Text(
-                text =
-                    when {
-                        reply.deleted ->
-                            "消息已撤回"
-
-                        reply.kind ==
-                                "image" ->
-                            "[图片]"
-
-                        !reply.text
-                            .isNullOrBlank() ->
-                            reply.text
-
-                        else ->
-                            "消息"
-                    },
-
-                style =
-                    MaterialTheme
-                        .typography
-                        .bodySmall,
-
-                color =
-                    contentColor.copy(
-                        alpha =
-                            0.85f
-                    ),
-
-                maxLines =
-                    2,
-
-                overflow =
-                    TextOverflow.Ellipsis,
+                text = when {
+                    reply.deleted ->
+                        "消息已撤回"
+                    reply.kind ==
+                        "image" -> "[图片]"
+                    !reply.text
+                        .isNullOrBlank() -> reply.text
+                    else -> "消息"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = contentColor.copy(alpha = 0.85f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -531,93 +325,52 @@ private fun ChatImageMessageContent(
     onOpenImage: (String) -> Unit,
     onLongClick: () -> Unit,
 ) {
-    val imageId =
-        message.attachments
-            ?.firstOrNull()
-            ?.imageId
-            ?.takeIf {
-                it.isNotBlank()
-            }
+    val imageId = message.attachments
+        ?.firstOrNull()
+        ?.imageId
+        ?.takeIf {
+            it.isNotBlank()
+        }
 
-    if (
-        imageId == null
-    ) {
+    if (imageId == null) {
         Text(
-            text =
-                "[图片]",
-
-            color =
-                contentColor,
+            text = "[图片]",
+            color = contentColor,
         )
-
         return
     }
 
     Column {
         ChatImagePreview(
-            imageId =
-                imageId,
-
-            kind =
-                "thumb",
-
-            repository =
-                imagePreviewRepository,
-
-            modifier =
-                Modifier
-                    .widthIn(
-                        max = 240.dp
-                    )
-                    .heightIn(
-                        min = 120.dp,
-                        max = 320.dp
-                    )
-                    .clip(
-                        RoundedCornerShape(
-                            12.dp
-                        )
-                    )
-                    .combinedClickable(
-                        onClick = {
-                            onOpenImage(
-                                imageId
-                            )
-                        },
-
-                        onLongClick =
-                            onLongClick,
-                    ),
-
-            contentDescription =
-                "聊天图片",
-
-            contentScale =
-                ContentScale.Crop,
+            imageId = imageId,
+            kind = "thumb",
+            repository = imagePreviewRepository,
+            modifier = Modifier
+                .widthIn(max = 240.dp)
+                .heightIn(
+                    min = 120.dp,
+                    max = 320.dp
+                )
+                .clip(RoundedCornerShape(12.dp))
+                .combinedClickable(
+                    onClick = { onOpenImage(imageId) },
+                    onLongClick = onLongClick,
+                ),
+            contentDescription =  "聊天图片",
+            contentScale = ContentScale.Crop,
         )
 
         message.text
-            ?.takeIf {
-                it.isNotBlank()
-            }
-            ?.let { caption ->
-                Text(
-                    text =
-                        caption,
-
-                    style =
-                        MaterialTheme
-                            .typography
-                            .bodyMedium,
-
-                    color =
-                        contentColor,
-
-                    modifier =
-                        Modifier.padding(
-                            top = 7.dp,
-                        ),
-                )
-            }
+        ?.takeIf {
+            it.isNotBlank()
+        }
+        ?.let { caption ->
+            Text(
+                text = caption,
+                style = MaterialTheme.typography.bodyMedium,
+                color = contentColor,
+                modifier = Modifier.padding(top = 7.dp),
+            )
+        }
     }
 }

@@ -2,7 +2,6 @@ package top.role.android.feature.chat.conversation
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
-
 import top.role.android.core.convex.ConvexMobileClient
 import top.role.android.core.model.chat.MobileChatMessagePage
 import top.role.android.core.model.chat.MobileConversationDetail
@@ -39,14 +38,8 @@ class ChatConversationRepository(
         }
 
         return convexClient.subscribe(
-            name =
-                "mobile/native/chat/conversation:getConversation",
-
-            args =
-                mapOf(
-                    "conversationId" to
-                            conversationId,
-                ),
+            name = "mobile/native/chat/conversation:getConversation",
+            args = mapOf("conversationId" to conversationId),
         )
     }
 
@@ -62,23 +55,14 @@ class ChatConversationRepository(
         }
 
         return convexClient.subscribe(
-            name =
-                "mobile/native/chat/message:listMessagesPaginated",
-
-            args =
-                mapOf(
-                    "conversationId" to
-                            conversationId,
-
-                    "paginationOpts" to
-                            mapOf(
-                                "numItems" to
-                                        numItems,
-
-                                "cursor" to
-                                        cursor,
-                            ),
+            name = "mobile/native/chat/message:listMessagesPaginated",
+            args = mapOf(
+                "conversationId" to conversationId,
+                "paginationOpts" to mapOf(
+                        "numItems" to  numItems,
+                        "cursor" to cursor,
                 ),
+            ),
         )
     }
 
@@ -92,14 +76,8 @@ class ChatConversationRepository(
         }
 
         convexClient.mutation<MutationOkResult>(
-            name =
-                "mobile/native/chat/conversation:markConversationOpened",
-
-            args =
-                mapOf(
-                    "conversationId" to
-                            conversationId,
-                ),
+            name = "mobile/native/chat/conversation:markConversationOpened",
+            args = mapOf("conversationId" to conversationId),
         )
     }
 
@@ -123,30 +101,22 @@ class ChatConversationRepository(
             "MESSAGE_TEXT_REQUIRED"
         }
 
-        val args =
-            mutableMapOf<String, Any?>(
-                "conversationId" to
-                        conversationId,
-
-                "text" to
-                        normalizedText,
-            )
+        val args = mutableMapOf<String, Any?>(
+            "conversationId" to conversationId,
+            "text" to normalizedText,
+        )
 
         replyToMessageId
             ?.takeIf {
                 it.isNotBlank()
             }
             ?.let {
-                args["replyToMessageId"] =
-                    it
+                args["replyToMessageId"] = it
             }
 
         return convexClient.mutation(
-            name =
-                "mobile/native/chat/message:sendTextMessage",
-
-            args =
-                args,
+            name = "mobile/native/chat/message:sendTextMessage",
+            args = args,
         )
     }
 
@@ -168,14 +138,10 @@ class ChatConversationRepository(
             "IMAGE_ID_REQUIRED"
         }
 
-        val args =
-            mutableMapOf<String, Any?>(
-                "conversationId" to
-                        conversationId,
-
-                "imageId" to
-                        imageId,
-            )
+        val args = mutableMapOf<String, Any?>(
+            "conversationId" to conversationId,
+            "imageId" to imageId,
+        )
 
         caption
             ?.trim()
@@ -183,8 +149,7 @@ class ChatConversationRepository(
                 it.isNotEmpty()
             }
             ?.let {
-                args["caption"] =
-                    it
+                args["caption"] = it
             }
 
         replyToMessageId
@@ -192,16 +157,12 @@ class ChatConversationRepository(
                 it.isNotBlank()
             }
             ?.let {
-                args["replyToMessageId"] =
-                    it
+                args["replyToMessageId"] = it
             }
 
         return convexClient.action(
-            name =
-                "mobile/native/chat/image:sendImageMessage",
-
-            args =
-                args,
+            name = "mobile/native/chat/image:sendImageMessage",
+            args = args,
         )
     }
 
@@ -215,14 +176,8 @@ class ChatConversationRepository(
         }
 
         convexClient.mutation<MutationOkResult>(
-            name =
-                "mobile/native/chat/message:recallMessage",
-
-            args =
-                mapOf(
-                    "messageId" to
-                            messageId,
-                ),
+            name = "mobile/native/chat/message:recallMessage",
+            args = mapOf("messageId" to messageId),
         )
     }
 
@@ -236,14 +191,8 @@ class ChatConversationRepository(
         }
 
         convexClient.mutation<MutationOkResult>(
-            name =
-                "mobile/native/chat/message:deleteMessageForMe",
-
-            args =
-                mapOf(
-                    "messageId" to
-                            messageId,
-                ),
+            name = "mobile/native/chat/message:deleteMessageForMe",
+            args = mapOf("messageId" to messageId),
         )
     }
 }

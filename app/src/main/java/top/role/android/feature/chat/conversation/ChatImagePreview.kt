@@ -25,8 +25,7 @@ internal fun ChatImagePreview(
     contentDescription: String? = null,
     contentScale: ContentScale = ContentScale.Crop,
 ) {
-    var url by
-    remember(
+    var url by remember(
         imageId,
         kind,
     ) {
@@ -35,8 +34,7 @@ internal fun ChatImagePreview(
         )
     }
 
-    var loading by
-    remember(
+    var loading by remember(
         imageId,
         kind,
     ) {
@@ -45,8 +43,7 @@ internal fun ChatImagePreview(
         )
     }
 
-    var failed by
-    remember(
+    var failed by remember(
         imageId,
         kind,
     ) {
@@ -70,14 +67,12 @@ internal fun ChatImagePreview(
             )
         }
             .onSuccess { result ->
-                url =
-                    result.url
-                        ?.takeIf {
-                            it.isNotBlank()
-                        }
+                url = result.url
+                    ?.takeIf {
+                        it.isNotBlank()
+                    }
 
-                failed =
-                    url == null
+                failed = url == null
 
                 loading = false
             }
@@ -89,10 +84,8 @@ internal fun ChatImagePreview(
     }
 
     Box(
-        modifier =
-            modifier,
-        contentAlignment =
-            Alignment.Center,
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
     ) {
         when {
             loading -> {
@@ -101,34 +94,18 @@ internal fun ChatImagePreview(
 
             url != null -> {
                 AsyncImage(
-                    model =
-                        url,
-
-                    contentDescription =
-                        contentDescription,
-
-                    contentScale =
-                        contentScale,
-
-                    modifier =
-                        Modifier.fillMaxSize(),
+                    model = url,
+                    contentDescription = contentDescription,
+                    contentScale = contentScale,
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
 
             failed -> {
                 Text(
-                    text =
-                        "图片加载失败",
-
-                    style =
-                        MaterialTheme
-                            .typography
-                            .labelSmall,
-
-                    color =
-                        MaterialTheme
-                            .colorScheme
-                            .onSurfaceVariant,
+                    text = "图片加载失败",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

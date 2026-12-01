@@ -1,5 +1,6 @@
 package top.role.android.feature.chat.conversation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,17 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
@@ -26,6 +38,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,123 +50,67 @@ import coil3.compose.AsyncImage
 
 @Composable
 internal fun ChatComposerArea(
-    state:
-    ChatConversationUiState,
-
-    imagePreviewRepository:
-    ChatImagePreviewRepository,
-
-    onInputTextChange:
-        (String) -> Unit,
-
-    onSendText:
-        () -> Unit,
-
-    onPickImage:
-        () -> Unit,
-
-    onCancelImageDraft:
-        () -> Unit,
-
-    onSendImage:
-        () -> Unit,
-
-    onCancelReply:
-        () -> Unit,
+    state: ChatConversationUiState,
+    imagePreviewRepository: ChatImagePreviewRepository,
+    onInputTextChange: (TextFieldValue) -> Unit,
+    onSendText: () -> Unit,
+    onPickImage: () -> Unit,
+    onCancelImageDraft: () -> Unit,
+    onSendImage:() -> Unit,
+    onCancelReply: () -> Unit,
 ) {
     Column(
-        modifier =
-            Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         state.replyTarget
             ?.let { reply ->
                 ChatReplyComposerBar(
-                    reply =
-                        reply,
-
-                    imagePreviewRepository =
-                        imagePreviewRepository,
-
-                    onCancel =
-                        onCancelReply,
+                    reply = reply,
+                    imagePreviewRepository = imagePreviewRepository,
+                    onCancel = onCancelReply,
                 )
             }
 
         state.imageDraft
             ?.let { draft ->
                 ChatImageDraftPreview(
-                    draft =
-                        draft,
-
-                    sending =
-                        state.imageSending,
-
-                    errorMessage =
-                        state.imageSendErrorMessage,
-
-                    onCancel =
-                        onCancelImageDraft,
-
-                    onSend =
-                        onSendImage,
+                    draft = draft,
+                    sending = state.imageSending,
+                    errorMessage = state.imageSendErrorMessage,
+                    onCancel = onCancelImageDraft,
+                    onSend = onSendImage,
                 )
             }
 
         ChatMessageComposer(
-            text =
-                state.inputText,
-
-            sending =
-                state.sending,
-
-            imageSending =
-                state.imageSending,
-
-            imageDraftExists =
-                state.imageDraft != null,
-
-            onTextChange =
-                onInputTextChange,
-
-            onSend =
-                onSendText,
-
-            onPickImage =
-                onPickImage,
+            text = state.inputText,
+            sending = state.sending,
+            imageSending = state.imageSending,
+            imageDraftExists = state.imageDraft != null,
+            onTextChange = onInputTextChange,
+            onSend = onSendText,
+            onPickImage = onPickImage,
         )
     }
 }
 
 @Composable
 private fun ChatReplyComposerBar(
-    reply:
-    ChatReplyTarget,
-
-    imagePreviewRepository:
-    ChatImagePreviewRepository,
-
-    onCancel:
-        () -> Unit,
+    reply: ChatReplyTarget,
+    imagePreviewRepository: ChatImagePreviewRepository,
+    onCancel: () -> Unit,
 ) {
     Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal =
-                        14.dp,
-
-                    vertical =
-                        7.dp,
-                ),
-
-        verticalAlignment =
-            Alignment.CenterVertically,
-
-        horizontalArrangement =
-            Arrangement.spacedBy(
-                10.dp
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = 14.dp,
+                vertical = 7.dp,
             ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(
+            10.dp
+        ),
     ) {
         if (
             reply.kind == "image"
@@ -163,100 +121,53 @@ private fun ChatReplyComposerBar(
                 }
                 ?.let { imageId ->
                     ChatImagePreview(
-                        imageId =
-                            imageId,
-
-                        kind =
-                            "thumb",
-
-                        repository =
-                            imagePreviewRepository,
-
-                        modifier =
-                            Modifier
-                                .size(
-                                    44.dp
-                                )
-                                .clip(
-                                    RoundedCornerShape(
-                                        8.dp
-                                    )
-                                ),
-
-                        contentDescription =
-                            "回复图片",
-
-                        contentScale =
-                            ContentScale.Crop,
+                        imageId = imageId,
+                        kind = "thumb",
+                        repository = imagePreviewRepository,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(8.dp)),
+                        contentDescription = "回复图片",
+                        contentScale = ContentScale.Crop,
                     )
                 }
         }
 
         Column(
-            modifier =
-                Modifier.weight(
-                    1f
-                ),
+            modifier = Modifier.weight(1f),
         ) {
             Text(
-                text =
-                    "回复 ${reply.senderName}",
-
-                style =
-                    MaterialTheme
-                        .typography
-                        .labelMedium,
-
-                maxLines =
-                    1,
-
-                overflow =
-                    TextOverflow.Ellipsis,
+                text = "回复 ${reply.senderName}",
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
 
             Text(
-                text =
-                    when {
-                        reply.kind ==
-                                "image" ->
-                            "[图片]"
+                text = when {
+                    reply.kind == "image" ->
+                        "[图片]"
 
-                        !reply.text
-                            .isNullOrBlank() ->
-                            reply.text
+                    !reply.text
+                        .isNullOrBlank() ->
+                        reply.text
 
-                        else ->
-                            "消息"
-                    },
-
-                style =
-                    MaterialTheme
-                        .typography
-                        .bodySmall,
-
-                color =
-                    MaterialTheme
-                        .colorScheme
-                        .onSurfaceVariant,
-
-                maxLines =
-                    1,
-
-                overflow =
-                    TextOverflow.Ellipsis,
+                    else ->
+                        "消息"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
         IconButton(
-            onClick =
-                onCancel,
+            onClick = onCancel,
         ) {
             Icon(
-                imageVector =
-                    Icons.Default.Close,
-
-                contentDescription =
-                    "取消回复",
+                imageVector = Icons.Default.Close,
+                contentDescription = "取消回复",
             )
         }
     }
@@ -264,107 +175,56 @@ private fun ChatReplyComposerBar(
 
 @Composable
 private fun ChatImageDraftPreview(
-    draft:
-    ChatImageDraft,
-
-    sending:
-    Boolean,
-
-    errorMessage:
-    String?,
-
-    onCancel:
-        () -> Unit,
-
-    onSend:
-        () -> Unit,
+    draft: ChatImageDraft,
+    sending: Boolean,
+    errorMessage: String?,
+    onCancel: () -> Unit,
+    onSend: () -> Unit,
 ) {
     Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal =
-                        14.dp,
-
-                    vertical =
-                        8.dp,
-                ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = 14.dp,
+                vertical = 8.dp,
+            ),
     ) {
         Box {
             AsyncImage(
-                model =
-                    draft.sourceUri,
-
-                contentDescription =
-                    "待发送图片",
-
-                contentScale =
-                    ContentScale.Crop,
-
-                modifier =
-                    Modifier
-                        .size(
-                            120.dp
-                        )
-                        .clip(
-                            RoundedCornerShape(
-                                12.dp
-                            )
-                        ),
+                model = draft.sourceUri,
+                contentDescription = "待发送图片",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(120.dp)
+                    .clip(RoundedCornerShape(12.dp)),
             )
 
             IconButton(
-                onClick =
-                    onCancel,
-
-                enabled =
-                    !sending,
-
-                modifier =
-                    Modifier.align(
-                        Alignment.TopEnd
-                    ),
+                onClick = onCancel,
+                enabled = !sending,
+                modifier = Modifier.align(Alignment.TopEnd),
             ) {
                 Icon(
-                    imageVector =
-                        Icons.Default.Close,
-
-                    contentDescription =
-                        "取消图片",
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "取消图片",
                 )
             }
         }
 
-        Spacer(
-            modifier =
-                Modifier.height(
-                    7.dp
-                )
-        )
+        Spacer(modifier = Modifier.height(7.dp))
 
         when {
             draft.uploading -> {
                 Text(
-                    text =
-                        "正在上传图片…",
-
-                    style =
-                        MaterialTheme
-                            .typography
-                            .bodySmall,
+                    text = "正在上传图片…",
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
 
             draft.sending -> {
                 Text(
-                    text =
-                        "正在发送…",
-
-                    style =
-                        MaterialTheme
-                            .typography
-                            .bodySmall,
+                    text = "正在发送…",
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
 
@@ -372,33 +232,18 @@ private fun ChatImageDraftPreview(
                 .isNullOrBlank() -> {
 
                 Row(
-                    modifier =
-                        Modifier.fillMaxWidth(),
-
-                    verticalAlignment =
-                        Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text =
-                            errorMessage,
-
-                        style =
-                            MaterialTheme
-                                .typography
-                                .bodySmall,
-
-                        color =
-                            MaterialTheme
-                                .colorScheme
-                                .error,
-
-                        modifier =
-                            Modifier.weight(1f),
+                        text = errorMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f),
                     )
 
                     TextButton(
-                        onClick =
-                            onSend,
+                        onClick = onSend,
                     ) {
                         Text(
                             "重试"
@@ -409,11 +254,8 @@ private fun ChatImageDraftPreview(
 
             else -> {
                 Button(
-                    onClick =
-                        onSend,
-
-                    enabled =
-                        !sending,
+                    onClick = onSend,
+                    enabled = !sending,
                 ) {
                     Text(
                         "发送图片"
@@ -424,151 +266,300 @@ private fun ChatImageDraftPreview(
     }
 }
 
+
 @Composable
 private fun ChatMessageComposer(
-    text:
-    String,
-
-    sending:
-    Boolean,
-
-    imageSending:
-    Boolean,
-
-    imageDraftExists:
-    Boolean,
-
-    onTextChange:
-        (String) -> Unit,
-
-    onSend:
-        () -> Unit,
-
-    onPickImage:
-        () -> Unit,
+    text: TextFieldValue,
+    sending: Boolean,
+    imageSending: Boolean,
+    imageDraftExists: Boolean,
+    onTextChange: (TextFieldValue) -> Unit,
+    onSend: () -> Unit,
+    onPickImage: () -> Unit,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(
-                    start =
-                        8.dp,
+    var emojiExpanded by remember {
+        mutableStateOf(false)
+    }
 
-                    end =
-                        8.dp,
+    var selectedCategory by remember {
+        mutableStateOf("笑脸")
+    }
 
-                    top =
-                        8.dp,
+    val recentEmojis = remember {
+        mutableStateListOf<String>()
+    }
 
-                    bottom =
-                        10.dp,
-                ),
-
-        verticalAlignment =
-            Alignment.Bottom,
-
-        horizontalArrangement =
-            Arrangement.spacedBy(
-                4.dp
+    val emojiGroups = remember {
+        linkedMapOf(
+            "笑脸" to listOf(
+                "😀", "😃", "😄", "😁", "😆", "😅",
+                "😂", "🤣", "😊", "😇", "🙂", "🙃",
+                "😉", "😍", "🥰", "😘", "😋", "😎",
+                "🤔", "🤗", "😭", "😢", "😡", "🥳",
+                "😴", "😱", "😏", "🤩", "🥹", "😤",
+                "😜", "🤪", "😬", "🫠", "🤭", "🫡",
             ),
-    ) {
-        IconButton(
-            onClick =
-                onPickImage,
+            "手势" to listOf(
+                "👍", "👎", "👏", "🙏", "👌", "✌️",
+                "🤝", "👋", "🖐️", "✊", "👊", "🤟",
+                "🤘", "💪", "🫶", "☝️", "👇", "👆",
+            ),
+            "动物" to listOf(
+                "🐶", "🐱", "🐭", "🐹", "🐰", "🦊",
+                "🐻", "🐼", "🐨", "🐯", "🦁", "🐸",
+                "🐵", "🐷", "🐮", "🐔", "🐧", "🐦",
+                "🦋", "🐢", "🐬", "🦄", "🐙", "🐳",
+            ),
+            "食物" to listOf(
+                "🍎", "🍊", "🍋", "🍉", "🍇", "🍓",
+                "🍒", "🍑", "🥭", "🍍", "🍌", "🥑",
+                "🍕", "🍔", "🍟", "🍜", "🍣", "🍰",
+                "🍩", "🍦", "☕", "🍵", "🥤", "🍺",
+            ),
+            "活动" to listOf(
+                "⚽", "🏀", "🏈", "⚾", "🎾", "🏐",
+                "🎮", "🎯", "🎨", "🎸", "🎤", "🎬",
+                "🏆", "🎉", "🎊", "🎁", "🚀", "✈️",
+            ),
+            "符号" to listOf(
+                "❤️", "🧡", "💛", "💚", "💙", "💜",
+                "🖤", "🤍", "💔", "💕", "💖", "💗",
+                "🔥", "⭐", "🌟", "✨", "💯", "❗",
+                "❓", "✅", "❌", "💤", "☀️", "🌈",
+            ),
+        )
+    }
 
-            enabled =
-                !sending &&
-                        !imageSending &&
-                        !imageDraftExists,
-
-            modifier =
-                Modifier.size(
-                    52.dp
-                ),
-        ) {
-            Icon(
-                imageVector =
-                    Icons.Outlined.Image,
-
-                contentDescription =
-                    "选择图片",
-            )
+    val displayedEmojis =
+        if (selectedCategory == "最近") {
+            recentEmojis.toList()
+        } else {
+            emojiGroups[selectedCategory].orEmpty()
         }
 
-        OutlinedTextField(
-            value =
-                text,
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .imePadding(),
+    ) {
+        // MARK: - Emoji Panel
 
-            onValueChange =
-                onTextChange,
+        if (emojiExpanded) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = 10.dp,
+                        vertical = 6.dp,
+                    )
+                    .clip(
+                        RoundedCornerShape(14.dp)
+                    )
+                    .background(
+                        MaterialTheme.colorScheme.surfaceVariant
+                    )
+                    .padding(10.dp),
+            ) {
+                // Categories
 
-            modifier =
-                Modifier
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(
+                            rememberScrollState()
+                        ),
+                    horizontalArrangement =
+                        Arrangement.spacedBy(4.dp),
+                    verticalAlignment =
+                        Alignment.CenterVertically,
+                ) {
+                    val categories =
+                        listOf("最近") +
+                                emojiGroups.keys.toList()
+
+                    categories.forEach { category ->
+                        TextButton(
+                            onClick = {
+                                selectedCategory = category
+                            },
+                        ) {
+                            Text(
+                                text = category,
+                                color =
+                                    if (
+                                        selectedCategory == category
+                                    ) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+
+                // Emoji Grid
+
+                if (displayedEmojis.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(150.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "暂无常用表情",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(8),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 190.dp),
+                        horizontalArrangement =
+                            Arrangement.spacedBy(2.dp),
+                        verticalArrangement =
+                            Arrangement.spacedBy(4.dp),
+                    ) {
+                        items(displayedEmojis) { emoji ->
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clickable {
+                                        val selection =
+                                            text.selection
+
+                                        val newText =
+                                            text.text.replaceRange(
+                                                selection.min,
+                                                selection.max,
+                                                emoji,
+                                            )
+
+                                        val newCursor =
+                                            selection.min + emoji.length
+
+                                        onTextChange(
+                                            TextFieldValue(
+                                                text = newText,
+                                                selection = TextRange(
+                                                    newCursor
+                                                ),
+                                            )
+                                        )
+
+                                        recentEmojis.remove(emoji)
+                                        recentEmojis.add(0, emoji)
+
+                                        if (recentEmojis.size > 30) {
+                                            recentEmojis.removeAt(
+                                                recentEmojis.lastIndex
+                                            )
+                                        }
+                                    },
+                                contentAlignment =
+                                    Alignment.Center,
+                            ) {
+                                Text(
+                                    text = emoji,
+                                    style = MaterialTheme
+                                        .typography
+                                        .titleLarge,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // MARK: - Composer
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = 8.dp,
+                    end = 8.dp,
+                    top = 8.dp,
+                    bottom = 10.dp,
+                ),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement =
+                Arrangement.spacedBy(4.dp),
+        ) {
+            IconButton(
+                onClick = onPickImage,
+                enabled =
+                    !sending &&
+                            !imageSending &&
+                            !imageDraftExists,
+                modifier = Modifier.size(52.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Image,
+                    contentDescription = "选择图片",
+                )
+            }
+
+            OutlinedTextField(
+                value = text,
+                onValueChange = onTextChange,
+                modifier = Modifier
                     .weight(1f)
                     .heightIn(
-                        min =
-                            52.dp,
-
-                        max =
-                            132.dp,
+                        min = 52.dp,
+                        max = 132.dp,
                     ),
+                placeholder = {
+                    Text("输入消息")
+                },
+                maxLines = 4,
+                shape = RoundedCornerShape(18.dp),
+            )
 
-            placeholder = {
-                Text(
-                    text =
-                        "输入消息",
-                )
-            },
+            // Emoji Button
 
-            maxLines =
-                4,
-
-            shape =
-                RoundedCornerShape(
-                    18.dp
-                ),
-        )
-
-        IconButton(
-            onClick =
-                onSend,
-
-            enabled =
-                !sending &&
-                        !imageSending &&
-                        text.isNotBlank(),
-
-            modifier =
-                Modifier.size(
-                    52.dp
-                ),
-        ) {
-            if (
-                sending
+            IconButton(
+                onClick = {
+                    emojiExpanded = !emojiExpanded
+                },
+                enabled = !sending && !imageSending,
+                modifier = Modifier.size(48.dp),
             ) {
-                CircularProgressIndicator(
-                    modifier =
-                        Modifier.size(
-                            20.dp
-                        ),
-
-                    strokeWidth =
-                        2.dp,
+                Text(
+                    text = "😊",
+                    style = MaterialTheme.typography.titleLarge,
                 )
-            } else {
-                Icon(
-                    imageVector =
-                        Icons
-                            .AutoMirrored
-                            .Filled
-                            .Send,
+            }
 
-                    contentDescription =
-                        "发送",
-                )
+            // Send Button
+
+            IconButton(
+                onClick = onSend,
+                enabled =
+                    !sending &&
+                            !imageSending &&
+                            text.text.isNotBlank(),
+                modifier = Modifier.size(52.dp),
+            ) {
+                if (sending) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Icon(
+                        imageVector =
+                            Icons.AutoMirrored.Filled.Send,
+                        contentDescription = "发送",
+                    )
+                }
             }
         }
     }

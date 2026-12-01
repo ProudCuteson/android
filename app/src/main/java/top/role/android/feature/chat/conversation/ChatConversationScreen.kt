@@ -21,6 +21,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -42,35 +43,26 @@ import top.role.android.core.model.chat.MobileConversationKind
 @Composable
 fun ChatConversationScreen(
     state: ChatConversationUiState,
-
     onBack: () -> Unit,
-
-    onInputTextChange: (String) -> Unit,
+    onInputTextChange: (TextFieldValue) -> Unit,
     onSendText: () -> Unit,
-
     onImageSelected: (android.net.Uri) -> Unit,
     onCancelImageDraft: () -> Unit,
     onSendImage: () -> Unit,
     imagePreviewRepository: ChatImagePreviewRepository,
-
     onStartReply: (MobileChatMessage) -> Unit,
     onCancelReply: () -> Unit,
-
     onRecallMessage: (MobileChatMessage) -> Unit,
     onDeleteMessageForMe: (MobileChatMessage) -> Unit,
-
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
-
     onGroupSettingsClick: (String) -> Unit,
 ) {
-    val imagePickerLauncher =
-        rememberLauncherForActivityResult(
-            contract =
-                ActivityResultContracts.PickVisualMedia(),
-        ) { uri ->
-            uri?.let(onImageSelected)
-        }
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        uri?.let(onImageSelected)
+    }
 
     when {
         state.loading -> {
@@ -79,44 +71,27 @@ fun ChatConversationScreen(
 
         state.notFound -> {
             ChatConversationUnavailable(
-                title =
-                    "会话不存在或已不可访问",
-                onBack =
-                    onBack,
+                title = "会话不存在或已不可访问",
+                onBack = onBack,
             )
         }
 
         state.conversation == null -> {
             ChatConversationUnavailable(
-                title =
-                    state.errorMessage
-                        ?: "暂时无法加载会话",
-                actionLabel =
-                    "重试",
-                onAction =
-                    onRetry,
-                onBack =
-                    onBack,
+                title = state.errorMessage ?: "暂时无法加载会话",
+                actionLabel = "重试",
+                onAction = onRetry,
+                onBack = onBack,
             )
         }
 
         else -> {
             ChatConversationContent(
-                state =
-                    state,
-
-                conversation =
-                    state.conversation,
-
-                onBack =
-                    onBack,
-
-                onInputTextChange =
-                    onInputTextChange,
-
-                onSendText =
-                    onSendText,
-
+                state = state,
+                conversation = state.conversation,
+                onBack = onBack,
+                onInputTextChange = onInputTextChange,
+                onSendText = onSendText,
                 onPickImage = {
                     imagePickerLauncher.launch(
                         PickVisualMediaRequest(
@@ -126,33 +101,15 @@ fun ChatConversationScreen(
                         )
                     )
                 },
-
-                onCancelImageDraft =
-                    onCancelImageDraft,
-
-                onSendImage =
-                    onSendImage,
-
-                imagePreviewRepository =
-                    imagePreviewRepository,
-
-                onStartReply =
-                    onStartReply,
-
-                onCancelReply =
-                    onCancelReply,
-
-                onRecallMessage =
-                    onRecallMessage,
-
-                onDeleteMessageForMe =
-                    onDeleteMessageForMe,
-
-                onLoadMore =
-                    onLoadMore,
-
-                onGroupSettingsClick =
-                    onGroupSettingsClick,
+                onCancelImageDraft = onCancelImageDraft,
+                onSendImage =onSendImage,
+                imagePreviewRepository = imagePreviewRepository,
+                onStartReply = onStartReply,
+                onCancelReply = onCancelReply,
+                onRecallMessage = onRecallMessage,
+                onDeleteMessageForMe =onDeleteMessageForMe,
+                onLoadMore = onLoadMore,
+                onGroupSettingsClick = onGroupSettingsClick,
             )
         }
     }
@@ -161,50 +118,32 @@ fun ChatConversationScreen(
 @Composable
 private fun ChatConversationContent(
     state: ChatConversationUiState,
-
     conversation: MobileConversationDetail,
-
     onBack: () -> Unit,
-
-    onInputTextChange: (String) -> Unit,
+    onInputTextChange: (TextFieldValue) -> Unit,
     onSendText: () -> Unit,
-
     onPickImage: () -> Unit,
     onCancelImageDraft: () -> Unit,
     onSendImage: () -> Unit,
     imagePreviewRepository: ChatImagePreviewRepository,
-
     onStartReply: (MobileChatMessage) -> Unit,
     onCancelReply: () -> Unit,
-
     onRecallMessage: (MobileChatMessage) -> Unit,
     onDeleteMessageForMe: (MobileChatMessage) -> Unit,
-
     onLoadMore: () -> Unit,
-
     onGroupSettingsClick: (String) -> Unit,
 ) {
-    val listState =
-        rememberLazyListState()
+    val listState = rememberLazyListState()
 
-    var selectedMessage by
-    remember {
-        mutableStateOf<MobileChatMessage?>(
-            null
-        )
+    var selectedMessage by remember {
+        mutableStateOf<MobileChatMessage?>(null)
     }
 
-    var previewImageId by
-    remember {
-        mutableStateOf<String?>(
-            null
-        )
+    var previewImageId by remember {
+        mutableStateOf<String?>(null)
     }
 
-    val newestMessageId =
-        state.messages
-            .lastOrNull()
-            ?.messageId
+    val newestMessageId = state.messages.lastOrNull() ?.messageId
 
     LaunchedEffect(
         newestMessageId,
@@ -220,124 +159,74 @@ private fun ChatConversationContent(
     }
 
     Column(
-        modifier =
-            Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
     ) {
         ChatConversationTopBar(
-            conversation =
-                conversation,
-
-            onBack =
-                onBack,
-
-            onGroupSettingsClick =
-                onGroupSettingsClick,
+            conversation = conversation,
+            onBack = onBack,
+            onGroupSettingsClick = onGroupSettingsClick,
         )
 
         HorizontalDivider()
 
         Box(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
             when {
                 state.messagesLoading &&
                         state.messages.isEmpty() -> {
 
                     CircularProgressIndicator(
-                        modifier =
-                            Modifier.align(
-                                Alignment.Center
-                            ),
+                        modifier = Modifier.align(Alignment.Center),
                     )
                 }
 
                 state.messages.isEmpty() -> {
                     Text(
-                        text =
-                            "暂无消息",
-
-                        style =
-                            MaterialTheme
-                                .typography
-                                .bodyMedium,
-
-                        color =
-                            MaterialTheme
-                                .colorScheme
-                                .onSurfaceVariant,
-
-                        modifier =
-                            Modifier.align(
-                                Alignment.Center
-                            ),
+                        text = "暂无消息",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.Center),
                     )
                 }
 
                 else -> {
                     LazyColumn(
-                        state =
-                            listState,
-
-                        modifier =
-                            Modifier.fillMaxSize(),
-
-                        contentPadding =
-                            PaddingValues(
-                                horizontal =
-                                    12.dp,
-
-                                vertical =
-                                    14.dp,
-                            ),
-
-                        verticalArrangement =
-                            Arrangement.spacedBy(
-                                10.dp
-                            ),
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            horizontal = 12.dp,
+                            vertical = 14.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         if (
                             !state.messagesDone
                         ) {
                             item(
-                                key =
-                                    "load-more",
+                                key = "load-more",
                             ) {
                                 ChatLoadEarlierMessages(
-                                    loading =
-                                        state.loadingMore,
-
-                                    onLoadMore =
-                                        onLoadMore,
+                                    loading = state.loadingMore,
+                                    onLoadMore = onLoadMore,
                                 )
                             }
                         }
 
                         items(
-                            items =
-                                state.messages,
-
+                            items = state.messages,
                             key = {
                                 it.messageId
                             },
                         ) { message ->
                             ChatMessageRow(
-                                message =
-                                    message,
-
+                                message = message,
                                 onLongClick = {
-                                    selectedMessage =
-                                        message
+                                    selectedMessage = message
                                 },
-
-                                imagePreviewRepository =
-                                    imagePreviewRepository,
-
+                                imagePreviewRepository = imagePreviewRepository,
                                 onOpenImage = {
-                                    previewImageId =
-                                        it
+                                    previewImageId = it
                                 },
                             )
                         }
@@ -347,93 +236,51 @@ private fun ChatConversationContent(
         }
 
         ChatConversationOperationErrors(
-            state =
-                state,
+            state = state,
         )
 
         HorizontalDivider()
 
         ChatComposerArea(
-            state =
-                state,
-
-            imagePreviewRepository =
-                imagePreviewRepository,
-
-            onInputTextChange =
-                onInputTextChange,
-
-            onSendText =
-                onSendText,
-
-            onPickImage =
-                onPickImage,
-
-            onCancelImageDraft =
-                onCancelImageDraft,
-
-            onSendImage =
-                onSendImage,
-
-            onCancelReply =
-                onCancelReply,
+            state = state,
+            imagePreviewRepository = imagePreviewRepository,
+            onInputTextChange = onInputTextChange,
+            onSendText = onSendText,
+            onPickImage = onPickImage,
+            onCancelImageDraft = onCancelImageDraft,
+            onSendImage = onSendImage,
+            onCancelReply = onCancelReply,
         )
     }
 
     selectedMessage?.let { message ->
         ChatMessageActionDialog(
-            message =
-                message,
-
-            operating =
-                state.operatingMessageId ==
-                        message.messageId,
-
+            message = message,
+            operating = state.operatingMessageId == message.messageId,
             onDismiss = {
-                selectedMessage =
-                    null
+                selectedMessage = null
             },
-
             onReply = {
-                selectedMessage =
-                    null
-
-                onStartReply(
-                    message
-                )
+                selectedMessage = null
+                onStartReply(message)
             },
-
             onRecall = {
-                selectedMessage =
-                    null
-
-                onRecallMessage(
-                    message
-                )
+                selectedMessage = null
+                onRecallMessage(message)
             },
-
             onDelete = {
-                selectedMessage =
-                    null
-
-                onDeleteMessageForMe(
-                    message
-                )
+                selectedMessage = null
+                onDeleteMessageForMe(message)
             },
         )
     }
 
     previewImageId?.let { imageId ->
         ChatFullScreenImageDialog(
-            imageId =
-                imageId,
-
-            imagePreviewRepository =
-                imagePreviewRepository,
-
+            imageId = imageId,
+            imagePreviewRepository = imagePreviewRepository,
             onDismiss = {
-                previewImageId =
-                    null
+                previewImageId = null
             },
         )
     }
@@ -447,85 +294,47 @@ private fun ChatConversationContent(
 private fun ChatConversationTopBar(
     conversation:
     MobileConversationDetail,
-
-    onBack:
-        () -> Unit,
-
-    onGroupSettingsClick:
-        (String) -> Unit,
+    onBack: () -> Unit,
+    onGroupSettingsClick: (String) -> Unit,
 ) {
-    val isGroup =
-        conversation.kind ==
-                MobileConversationKind.Group
+    val isGroup = conversation.kind == MobileConversationKind.Group
 
     TopAppBar(
         navigationIcon = {
             IconButton(
-                onClick =
-                    onBack,
+                onClick = onBack,
             ) {
                 Icon(
-                    imageVector =
-                        Icons
-                            .AutoMirrored
-                            .Filled
-                            .ArrowBack,
-
-                    contentDescription =
-                        "返回",
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "返回",
                 )
             }
         },
 
         title = {
             Column(
-                verticalArrangement =
-                    Arrangement.Center,
+                verticalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    text =
-                        conversation.displayTitle,
-
-                    style =
-                        MaterialTheme
-                            .typography
-                            .titleMedium,
-
-                    fontWeight =
-                        FontWeight.SemiBold,
-
-                    maxLines =
-                        1,
-
-                    overflow =
-                        TextOverflow.Ellipsis,
+                    text = conversation.displayTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
 
-                if (
-                    isGroup
-                ) {
+                if (isGroup) {
                     Text(
-                        text =
-                            "${conversation.members.size} 位成员",
-
-                        style =
-                            MaterialTheme
-                                .typography
-                                .labelSmall,
-
-                        color =
-                            MaterialTheme
-                                .colorScheme
-                                .onSurfaceVariant,
+                        text = "${conversation.members.size} 位成员",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         },
 
         actions = {
-            if (
-                isGroup
-            ) {
+            if (isGroup) {
                 IconButton(
                     onClick = {
                         onGroupSettingsClick(
@@ -534,25 +343,16 @@ private fun ChatConversationTopBar(
                     },
                 ) {
                     Icon(
-                        imageVector =
-                            Icons
-                                .Outlined
-                                .Groups,
-
-                        contentDescription =
-                            "群聊信息",
+                        imageVector = Icons.Outlined.Groups,
+                        contentDescription = "群聊信息",
                     )
                 }
             }
         },
 
-        colors =
-            TopAppBarDefaults
-                .topAppBarColors(
-                    containerColor =
-                        MaterialTheme
-                            .colorScheme
-                            .surface,
-                ),
+        colors = TopAppBarDefaults
+            .topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
     )
 }

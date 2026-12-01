@@ -1,4 +1,3 @@
-
 package top.role.android.feature.entity.service
 
 import androidx.compose.foundation.layout.*
@@ -122,8 +121,8 @@ fun EntityServiceScreen(
             TopAppBar(
                 title = {
                     Text(
-                        if (isManager) "管理请求"
-                        else "服务请求"
+                        if (isManager) "服务管理"
+                        else "专属服务"
                     )
                 },
                 navigationIcon = {
@@ -223,7 +222,7 @@ fun EntityServiceScreen(
                                 showCreate = true
                             },
                         ) {
-                            Text("发起请求")
+                            Text("发起")
                         }
                     }
                 }
@@ -246,7 +245,7 @@ fun EntityServiceScreen(
                             text = if (isManager) {
                                 "收到的请求"
                             } else {
-                                "我的请求"
+                                "我的服务"
                             },
                             style =
                                 MaterialTheme.typography.titleMedium,

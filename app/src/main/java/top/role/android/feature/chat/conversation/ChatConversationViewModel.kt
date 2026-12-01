@@ -3,6 +3,7 @@ package top.role.android.feature.chat.conversation
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -96,68 +97,36 @@ class ChatConversationViewModel(
                             conversationId,
                     )
                     .collect { result ->
+                        result.onSuccess { page ->
 
-                        result
-                            .onSuccess { page ->
+                                val current =  _uiState.value
 
-                                val current =
-                                    _uiState.value
+                                val latestIds = page.page
+                                    .map { it.messageId }
+                                    .toSet()
 
-                                /*
-                                 * 第一页是最新消息。
-                                 *
-                                 * 如果之前已经加载过历史，
-                                 * 不能直接 page.page 覆盖，
-                                 * 否则历史消息会消失。
-                                 */
-                                val latestIds =
-                                    page.page
-                                        .map {
-                                            it.messageId
-                                        }
-                                        .toSet()
+                                val olderMessages = current.messages
+                                    .filter {
+                                        it.messageId !in latestIds
+                                    }
 
-                                val olderMessages =
-                                    current.messages
-                                        .filter {
-                                            it.messageId !in latestIds
-                                        }
-
-                                val merged =
-                                    (
-                                            olderMessages +
-                                                    page.page
-                                            )
-                                        .distinctBy {
-                                            it.messageId
-                                        }
-                                        .sortedBy {
-                                            it.createdAt
-                                        }
+                                val merged = (olderMessages + page.page)
+                                    .distinctBy { it.messageId }
+                                    .sortedBy { it.createdAt }
 
                                 _uiState.value =
                                     current.copy(
-                                        messages =
-                                            merged,
-
-                                        messagesLoading =
-                                            false,
-
-                                        messagesDone =
-                                            page.isDone,
-
-                                        continueCursor =
-                                            page.continueCursor,
+                                        messages = merged,
+                                        messagesLoading = false,
+                                        messagesDone = page.isDone,
+                                        continueCursor = page.continueCursor,
                                     )
                             }
                             .onFailure {
                                 _uiState.value =
                                     _uiState.value.copy(
-                                        messagesLoading =
-                                            false,
-
-                                        errorMessage =
-                                            "暂时无法加载消息。",
+                                        messagesLoading = false,
+                                        errorMessage = "暂时无法加载消息。",
                                     )
                             }
                     }
@@ -165,8 +134,7 @@ class ChatConversationViewModel(
     }
 
     fun loadMoreMessages() {
-        val current =
-            _uiState.value
+        val current = _uiState.value
 
         if (
             current.loadingMore ||
@@ -185,46 +153,29 @@ class ChatConversationViewModel(
             runCatching {
                 repository
                     .observeMessages(
-                        conversationId =
-                            conversationId,
-
-                        cursor =
-                            current.continueCursor,
+                        conversationId = conversationId,
+                        cursor = current.continueCursor,
                     )
                     .first()
                     .getOrThrow()
             }
                 .onSuccess { page ->
+                    val latest = _uiState.value
 
-                    val latest =
-                        _uiState.value
+                    val merged = (page.page + latest.messages)
+                        .distinctBy {
+                            it.messageId
+                        }
+                        .sortedBy {
+                            it.createdAt
+                        }
 
-                    val merged =
-                        (
-                                page.page +
-                                        latest.messages
-                                )
-                            .distinctBy {
-                                it.messageId
-                            }
-                            .sortedBy {
-                                it.createdAt
-                            }
-
-                    _uiState.value =
-                        latest.copy(
-                            messages =
-                                merged,
-
-                            loadingMore =
-                                false,
-
-                            messagesDone =
-                                page.isDone,
-
-                            continueCursor =
-                                page.continueCursor,
-                        )
+                    _uiState.value = latest.copy(
+                        messages = merged,
+                        loadingMore = false,
+                        messagesDone = page.isDone,
+                        continueCursor = page.continueCursor,
+                    )
                 }
                 .onFailure {
                     _uiState.value =
@@ -239,15 +190,14 @@ class ChatConversationViewModel(
         viewModelScope.launch {
             runCatching {
                 repository.markOpened(
-                    conversationId =
-                        conversationId,
+                    conversationId = conversationId,
                 )
             }
         }
     }
 
     fun onInputTextChange(
-        value: String,
+        value: TextFieldValue,
     ) {
         _uiState.value =
             _uiState.value.copy(
@@ -257,11 +207,9 @@ class ChatConversationViewModel(
     }
 
     fun sendText() {
-        val current =
-            _uiState.value
+        val current = _uiState.value
 
-        val text =
-            current.inputText.trim()
+        val text = current.inputText.text.trim()
 
         if (
             text.isEmpty() ||
@@ -271,8 +219,7 @@ class ChatConversationViewModel(
             return
         }
 
-        val replyToMessageId =
-            current.replyTarget?.messageId
+        val replyToMessageId = current.replyTarget?.messageId
 
         viewModelScope.launch {
             _uiState.value =
@@ -283,32 +230,23 @@ class ChatConversationViewModel(
 
             runCatching {
                 repository.sendText(
-                    conversationId =
-                        conversationId,
-
-                    text =
-                        text,
-
-                    replyToMessageId =
-                        replyToMessageId,
+                    conversationId = conversationId,
+                    text = text,
+                    replyToMessageId = replyToMessageId,
                 )
             }.onSuccess {
-
                 _uiState.value =
                     _uiState.value.copy(
-                        inputText = "",
+                        inputText = TextFieldValue(""),
                         sending = false,
                         replyTarget = null,
                     )
+
             }.onFailure { error ->
                 _uiState.value =
                     _uiState.value.copy(
                         sending = false,
-
-                        sendErrorMessage =
-                            mapChatSendError(
-                                error
-                            ),
+                        sendErrorMessage = mapChatSendError(error),
                     )
             }
         }
@@ -317,8 +255,7 @@ class ChatConversationViewModel(
     fun onImageSelected(
         uri: Uri,
     ) {
-        val current =
-            _uiState.value
+        val current = _uiState.value
 
         if (
             current.imageSending ||
@@ -329,14 +266,10 @@ class ChatConversationViewModel(
 
         _uiState.value =
             current.copy(
-                imageDraft =
-                    ChatImageDraft(
-                        sourceUri =
-                            uri,
+                imageDraft = ChatImageDraft(
+                        sourceUri = uri,
                     ),
-
-                imageSendErrorMessage =
-                    null,
+                imageSendErrorMessage = null,
             )
     }
 
@@ -358,12 +291,9 @@ class ChatConversationViewModel(
     }
 
     fun sendImage() {
-        val current =
-            _uiState.value
+        val current = _uiState.value
 
-        val draft =
-            current.imageDraft
-                ?: return
+        val draft = current.imageDraft ?: return
 
         if (
             current.imageSending ||
@@ -384,14 +314,9 @@ class ChatConversationViewModel(
 
                     imageDraft =
                         draft.copy(
-                            uploading =
-                                draft.uploadedImageId == null,
-
-                            sending =
-                                draft.uploadedImageId != null,
-
-                            errorMessage =
-                                null,
+                            uploading = draft.uploadedImageId == null,
+                            sending = draft.uploadedImageId != null,
+                            errorMessage = null,
                         ),
                 )
 
@@ -403,98 +328,54 @@ class ChatConversationViewModel(
                 val imageId =
                     draft.uploadedImageId
                         ?: run {
-                            val asset =
-                                imageRepository
-                                    .uploadPrivateImage(
-                                        sourceUri =
-                                            draft.sourceUri,
+                            val asset = imageRepository.uploadPrivateImage(
+                                sourceUri = draft.sourceUri,
+                                scene = MobileImageScene.Conversation,
+                            )
 
-                                        scene =
-                                            MobileImageScene
-                                                .Conversation,
-                                    )
-
-                            val uploadedId =
-                                asset.id
-
-                            val latest =
-                                _uiState.value
+                            val uploadedId = asset.id
+                            val latest = _uiState.value
 
                             _uiState.value =
                                 latest.copy(
-                                    imageDraft =
-                                        latest.imageDraft?.copy(
-                                            uploadedImageId =
-                                                uploadedId,
-
-                                            uploading =
-                                                false,
-
-                                            sending =
-                                                true,
-                                        ),
+                                    imageDraft = latest.imageDraft?.copy(
+                                        uploadedImageId = uploadedId,
+                                        uploading = false,
+                                        sending = true,
+                                    ),
                                 )
 
                             uploadedId
                         }
 
                 repository.sendImage(
-                    conversationId =
-                        conversationId,
-
-                    imageId =
-                        imageId,
-
-                    /*
-                     * Android 当前不提供 caption UI。
-                     */
-                    caption =
-                        null,
-
-                    replyToMessageId =
-                        replyToMessageId,
+                    conversationId = conversationId,
+                    imageId = imageId,
+                    caption = null,
+                    replyToMessageId = replyToMessageId,
                 )
+
             }.onSuccess {
                 _uiState.value =
                     _uiState.value.copy(
                         imageDraft = null,
-
                         imageSending = false,
                         imageSendErrorMessage = null,
-
                         replyTarget = null,
                     )
             }.onFailure { error ->
-                val latest =
-                    _uiState.value
+                val latest = _uiState.value
 
-                _uiState.value =
-                    latest.copy(
-                        imageSending = false,
-
-                        imageSendErrorMessage =
-                            mapChatImageSendError(
-                                error
-                            ),
-
-                        /*
-                         * 保留 draft。
-                         *
-                         * 如果 upload 已经成功，
-                         * uploadedImageId 也会继续保留，
-                         * 下一次 retry 不再上传。
-                         */
-                        imageDraft =
-                            latest.imageDraft
-                                ?.copy(
-                                    uploading = false,
-                                    sending = false,
-                                    errorMessage =
-                                        mapChatImageSendError(
-                                            error
-                                        ),
-                                ),
-                    )
+                _uiState.value = latest.copy(
+                    imageSending = false,
+                    imageSendErrorMessage = mapChatImageSendError(error),
+                    imageDraft = latest.imageDraft
+                    ?.copy(
+                        uploading = false,
+                        sending = false,
+                        errorMessage = mapChatImageSendError(error),
+                    ),
+                )
             }
         }
     }
@@ -506,57 +387,41 @@ class ChatConversationViewModel(
             return
         }
 
-        val senderName =
-            message.sender?.displayName
-                ?.takeIf { it.isNotBlank() }
-                ?: if (message.mine) {
-                    "我"
-                } else {
-                    "用户"
-                }
-
-        val image =
-            if (message.kind == "image") {
-                message.attachments
-                    ?.firstOrNull()
+        val senderName = message.sender?.displayName
+            ?.takeIf { it.isNotBlank() }
+            ?: if (message.mine) {
+                "我"
             } else {
-                null
+                "用户"
             }
 
-        _uiState.value =
-            _uiState.value.copy(
-                replyTarget =
-                    ChatReplyTarget(
-                        messageId =
-                            message.messageId,
+        val image = if (message.kind == "image") {
+            message.attachments ?.firstOrNull()
+        } else {
+            null
+        }
 
-                        senderName =
-                            senderName,
-
-                        kind =
-                            message.kind,
-
-                        text =
-                            message.text,
-
-                        imageId =
-                            image?.imageId
-                                ?.takeIf {
-                                    it.isNotBlank()
-                                },
-                    ),
-
-                sendErrorMessage = null,
-                imageSendErrorMessage = null,
-            )
+        _uiState.value = _uiState.value.copy(
+            replyTarget = ChatReplyTarget(
+                messageId = message.messageId,
+                senderName = senderName,
+                kind = message.kind,
+                text = message.text,
+                imageId = image?.imageId
+                ?.takeIf {
+                    it.isNotBlank()
+                },
+            ),
+            sendErrorMessage = null,
+            imageSendErrorMessage = null,
+        )
 
     }
 
     fun cancelReply() {
-        _uiState.value =
-            _uiState.value.copy(
-                replyTarget = null,
-            )
+        _uiState.value = _uiState.value.copy(
+            replyTarget = null,
+        )
     }
 
     fun recallMessage(
@@ -570,12 +435,9 @@ class ChatConversationViewModel(
         }
 
         operateMessage(
-            messageId =
-                message.messageId,
+            messageId = message.messageId,
         ) {
-            repository.recallMessage(
-                message.messageId
-            )
+            repository.recallMessage(message.messageId)
         }
     }
 
@@ -583,28 +445,20 @@ class ChatConversationViewModel(
         message: MobileChatMessage,
     ) {
         operateMessage(
-            messageId =
-                message.messageId,
-
+            messageId = message.messageId,
             onSuccess = {
-                val latest =
-                    _uiState.value
+                val latest = _uiState.value
 
-                _uiState.value =
-                    latest.copy(
-                        messages =
-                            latest.messages.filterNot {
-                                it.messageId ==
-                                        message.messageId
-                            },
+                _uiState.value = latest.copy(
+                    messages = latest.messages.filterNot {
+                        it.messageId == message.messageId
+                    },
 
-                        replyTarget =
-                            latest.replyTarget
-                                ?.takeUnless {
-                                    it.messageId ==
-                                            message.messageId
-                                },
-                    )
+                    replyTarget = latest.replyTarget
+                        ?.takeUnless {
+                            it.messageId == message.messageId
+                        },
+                )
             },
         ) {
             repository.deleteMessageForMe(
@@ -614,16 +468,13 @@ class ChatConversationViewModel(
     }
 
     fun retry() {
-        _uiState.value =
-            ChatConversationUiState()
-
+        _uiState.value = ChatConversationUiState()
         start()
     }
 
     override fun onCleared() {
         conversationJob?.cancel()
         messagesJob?.cancel()
-
         super.onCleared()
     }
 
@@ -632,8 +483,7 @@ class ChatConversationViewModel(
         onSuccess: () -> Unit = {},
         operation: suspend () -> Unit,
     ) {
-        val current =
-            _uiState.value
+        val current = _uiState.value
 
         if (
             current.operatingMessageId != null
@@ -644,11 +494,8 @@ class ChatConversationViewModel(
         viewModelScope.launch {
             _uiState.value =
                 _uiState.value.copy(
-                    operatingMessageId =
-                        messageId,
-
-                    messageOperationError =
-                        null,
+                    operatingMessageId = messageId,
+                    messageOperationError = null,
                 )
 
             runCatching {
@@ -658,22 +505,14 @@ class ChatConversationViewModel(
 
                 _uiState.value =
                     _uiState.value.copy(
-                        operatingMessageId =
-                            null,
-
-                        messageOperationError =
-                            null,
+                        operatingMessageId = null,
+                        messageOperationError = null,
                     )
             }.onFailure { error ->
                 _uiState.value =
                     _uiState.value.copy(
-                        operatingMessageId =
-                            null,
-
-                        messageOperationError =
-                            mapChatMessageOperationError(
-                                error
-                            ),
+                        operatingMessageId = null,
+                        messageOperationError = mapChatMessageOperationError(error),
                     )
             }
         }
@@ -682,8 +521,7 @@ class ChatConversationViewModel(
     private fun mapChatSendError(
         error: Throwable,
     ): String {
-        val raw =
-            error.message.orEmpty()
+        val raw = error.message.orEmpty()
 
         return when {
             raw.contains(

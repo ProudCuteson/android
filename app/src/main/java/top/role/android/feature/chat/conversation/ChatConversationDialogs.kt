@@ -37,28 +37,15 @@ import top.role.android.core.model.chat.MobileChatMessage
 
 @Composable
 internal fun ChatMessageActionDialog(
-    message:
-    MobileChatMessage,
-
-    operating:
-    Boolean,
-
-    onDismiss:
-        () -> Unit,
-
-    onReply:
-        () -> Unit,
-
-    onRecall:
-        () -> Unit,
-
-    onDelete:
-        () -> Unit,
+    message: MobileChatMessage,
+    operating: Boolean,
+    onDismiss: () -> Unit,
+    onReply: () -> Unit,
+    onRecall: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     AlertDialog(
-        onDismissRequest =
-            onDismiss,
-
+        onDismissRequest = onDismiss,
         title = {
             Text(
                 "消息操作"
@@ -67,15 +54,10 @@ internal fun ChatMessageActionDialog(
 
         text = {
             Column {
-                if (
-                    message.deletedAt == null
-                ) {
+                if (message.deletedAt == null) {
                     TextButton(
-                        onClick =
-                            onReply,
-
-                        enabled =
-                            !operating,
+                        onClick = onReply,
+                        enabled = !operating,
                     ) {
                         Text(
                             "回复"
@@ -88,11 +70,8 @@ internal fun ChatMessageActionDialog(
                     message.deletedAt == null
                 ) {
                     TextButton(
-                        onClick =
-                            onRecall,
-
-                        enabled =
-                            !operating,
+                        onClick = onRecall,
+                        enabled = !operating,
                     ) {
                         Text(
                             "撤回"
@@ -101,11 +80,8 @@ internal fun ChatMessageActionDialog(
                 }
 
                 TextButton(
-                    onClick =
-                        onDelete,
-
-                    enabled =
-                        !operating,
+                    onClick = onDelete,
+                    enabled = !operating,
                 ) {
                     Text(
                         "仅自己删除"
@@ -118,8 +94,7 @@ internal fun ChatMessageActionDialog(
 
         dismissButton = {
             TextButton(
-                onClick =
-                    onDismiss,
+                onClick = onDismiss,
             ) {
                 Text(
                     "取消"
@@ -131,38 +106,24 @@ internal fun ChatMessageActionDialog(
 
 @Composable
 internal fun ChatFullScreenImageDialog(
-    imageId:
-    String,
-
-    imagePreviewRepository:
-    ChatImagePreviewRepository,
-
-    onDismiss:
-        () -> Unit,
+    imageId: String,
+    imagePreviewRepository: ChatImagePreviewRepository,
+    onDismiss: () -> Unit,
 ) {
-    var scale by
-    remember(
+    var scale by remember(
         imageId
     ) {
-        mutableFloatStateOf(
-            1f
-        )
+        mutableFloatStateOf(1f)
     }
 
-    var offset by
-    remember(
+    var offset by remember(
         imageId
     ) {
-        mutableStateOf(
-            Offset.Zero
-        )
+        mutableStateOf(Offset.Zero)
     }
 
-    var containerSize by
-    remember {
-        mutableStateOf(
-            IntSize.Zero
-        )
+    var containerSize by remember {
+        mutableStateOf(IntSize.Zero)
     }
 
     fun applyResistance(
@@ -172,21 +133,13 @@ internal fun ChatFullScreenImageDialog(
     ): Float {
         return when {
             value < min -> {
-                val overflow =
-                    value - min
-
-                min +
-                        overflow *
-                        0.35f
+                val overflow = value - min
+                min + overflow * 0.35f
             }
 
             value > max -> {
-                val overflow =
-                    value - max
-
-                max +
-                        overflow *
-                        0.35f
+                val overflow = value - max
+                max + overflow * 0.35f
             }
 
             else ->
@@ -206,226 +159,131 @@ internal fun ChatFullScreenImageDialog(
             return Offset.Zero
         }
 
-        val maxX =
-            containerSize.width *
-                    (targetScale - 1f) /
-                    2f
-
-        val maxY =
-            containerSize.height *
-                    (targetScale - 1f) /
-                    2f
+        val maxX = containerSize.width * (targetScale - 1f) / 2f
+        val maxY = containerSize.height * (targetScale - 1f) / 2f
 
         return Offset(
-            x =
-                applyResistance(
-                    value =
-                        targetOffset.x,
+            x = applyResistance(
+                value = targetOffset.x,
+                min = -maxX,
+                max = maxX,
+            ),
 
-                    min =
-                        -maxX,
-
-                    max =
-                        maxX,
-                ),
-
-            y =
-                applyResistance(
-                    value =
-                        targetOffset.y,
-
-                    min =
-                        -maxY,
-
-                    max =
-                        maxY,
-                ),
+            y = applyResistance(
+                value = targetOffset.y,
+                min = -maxY,
+                max = maxY,
+            ),
         )
     }
 
-    val transformableState =
-        rememberTransformableState {
-                zoomChange,
-                panChange,
-                _ ->
+    val transformableState = rememberTransformableState {
+            centroid,
+            zoomChange,
+            panChange,
+            _ ->
 
-            val oldScale =
-                scale
+        val oldScale = scale
 
-            val newScale =
-                (
-                        oldScale *
-                                zoomChange
-                        ).coerceIn(
-                        1f,
-                        5f,
-                    )
+        val newScale = (oldScale * zoomChange).coerceIn(
+            1f,
+            5f,
+        )
 
-            if (
-                newScale <= 1f
-            ) {
-                scale =
-                    1f
+        if (newScale <= 1f) {
+            scale = 1f
+            offset = Offset.Zero
 
-                offset =
-                    Offset.Zero
-
-                return@rememberTransformableState
-            }
-
-            val scaleFactor =
-                newScale /
-                        oldScale
-
-            scale =
-                newScale
-
-            offset =
-                clampOffset(
-                    targetOffset =
-                        offset *
-                                scaleFactor +
-                                panChange,
-
-                    targetScale =
-                        newScale,
-                )
+            return@rememberTransformableState
         }
 
-    Dialog(
-        onDismissRequest =
-            onDismiss,
+        val scaleFactor = newScale / oldScale
 
-        properties =
-            DialogProperties(
-                usePlatformDefaultWidth =
-                    false,
-            ),
+        val center = Offset(
+            x = containerSize.width / 2f,
+            y = containerSize.height / 2f,
+        )
+
+        scale = newScale
+
+        offset = clampOffset(
+            targetOffset =
+                (offset - centroid) * scaleFactor +
+                        centroid +
+                        panChange,
+            targetScale = newScale,
+        )
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+        ),
     ) {
         Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(
-                        Color.Black
-                    )
-                    .onSizeChanged {
-                        containerSize =
-                            it
-                    }
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .onSizeChanged { containerSize = it }
         ) {
             ChatImagePreview(
-                imageId =
-                    imageId,
+                imageId = imageId,
+                kind = "original",
+                repository = imagePreviewRepository,
+                contentDescription = "图片原图",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        translationX = offset.x
+                        translationY = offset.y
+                    }
+                    .transformable(
+                        state = transformableState,
+                    )
+                    .pointerInput(
+                        imageId
+                    ) {
+                        detectTapGestures(
+                            onDoubleTap = {
+                                tapOffset ->
 
-                kind =
-                    "original",
+                                if (scale > 1f) {
+                                    scale = 1f
+                                    offset = Offset.Zero
+                                } else {
+                                    val targetScale = 2.5f
 
-                repository =
-                    imagePreviewRepository,
+                                    val center = Offset(
+                                        x = containerSize.width / 2f,
+                                        y = containerSize.height / 2f,
+                                    )
 
-                contentDescription =
-                    "图片原图",
+                                    scale = targetScale
 
-                contentScale =
-                    ContentScale.Fit,
-
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX =
-                                scale
-
-                            scaleY =
-                                scale
-
-                            translationX =
-                                offset.x
-
-                            translationY =
-                                offset.y
-                        }
-                        .transformable(
-                            state =
-                                transformableState,
-                        )
-                        .pointerInput(
-                            imageId
-                        ) {
-                            detectTapGestures(
-                                onDoubleTap = {
-                                        tapOffset ->
-
-                                    if (
-                                        scale > 1f
-                                    ) {
-                                        scale =
-                                            1f
-
-                                        offset =
-                                            Offset.Zero
-                                    } else {
-                                        val targetScale =
-                                            2.5f
-
-                                        val center =
-                                            Offset(
-                                                x =
-                                                    containerSize.width /
-                                                            2f,
-
-                                                y =
-                                                    containerSize.height /
-                                                            2f,
-                                            )
-
-                                        scale =
-                                            targetScale
-
-                                        offset =
-                                            clampOffset(
-                                                targetOffset =
-                                                    (
-                                                            center -
-                                                                    tapOffset
-                                                            ) *
-                                                            (
-                                                                    targetScale -
-                                                                            1f
-                                                                    ),
-
-                                                targetScale =
-                                                    targetScale,
-                                            )
-                                    }
+                                    offset = clampOffset(
+                                        targetOffset =(center - tapOffset) * (targetScale - 1f),
+                                        targetScale = targetScale,
+                                    )
                                 }
-                            )
-                        },
+                            }
+                        )
+                    },
             )
 
             IconButton(
-                onClick =
-                    onDismiss,
-
-                modifier =
-                    Modifier
-                        .align(
-                            Alignment.TopEnd
-                        )
-                        .padding(
-                            12.dp
-                        ),
+                onClick = onDismiss,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(12.dp),
             ) {
                 Icon(
-                    imageVector =
-                        Icons.Default.Close,
-
-                    contentDescription =
-                        "关闭",
-
-                    tint =
-                        Color.White,
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "关闭",
+                    tint = Color.White,
                 )
             }
         }

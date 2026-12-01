@@ -289,95 +289,101 @@ fun MainScreen(
             )
         }
 
-    Scaffold(
-        contentWindowInsets =
-            WindowInsets(
+    CompositionLocalProvider(
+        LocalImmersiveReadingState provides immersiveReadingState
+    ) {
+
+        Scaffold(
+            contentWindowInsets = WindowInsets(
                 left = 0,
                 top = 0,
                 right = 0,
                 bottom = 0,
             ),
 
-        topBar = {
-            if (
-                shellState.showTopBar &&
-                !immersiveReadingState.isActive
-            ) {
-                MainTopBar(
-                    state = shellState,
-                    onBack = { navController.popBackStack() },
-                    onLibrary = {
-                        navController.navigate(NoteLibraryRoute.route) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onAdoption = {
-                        navController.navigate(NoteAdoptionRoute.route) {
-                            launchSingleTop = true
-                        }
-                    },
-                    adoptionCount = adoptionCount,
-                    onAccount = {
-                        navController.navigate(AccountRoute.route) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onFriends = {
-                        navController.navigate(ChatFriendsRoute.route) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onAddFriend = {
-                        navController.navigate(ChatFriendLookupRoute.route) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onCreateGroup = {
-                        navController.navigate(ChatGroupCreateRoute.route) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onMarketOrders = {
-                        navController.navigate(MarketOrderListRoute.route)
-                    },
-                    onSettings = {
-                        navController.navigate(SettingsRoute.route) {
-                            launchSingleTop = true
-                        }
-                    },
-                )
-            }
-        },
+            topBar = {
+                if (
+                    shellState.showTopBar &&
+                    !immersiveReadingState.isActive
+                ) {
+                    MainTopBar(
+                        state = shellState,
+                        onBack = { navController.popBackStack() },
+                        onLibrary = {
+                            navController.navigate(NoteLibraryRoute.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onAdoption = {
+                            navController.navigate(NoteAdoptionRoute.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                        adoptionCount = adoptionCount,
+                        onAccount = {
+                            navController.navigate(AccountRoute.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onFriends = {
+                            navController.navigate(ChatFriendsRoute.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onAddFriend = {
+                            navController.navigate(ChatFriendLookupRoute.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onCreateGroup = {
+                            navController.navigate(ChatGroupCreateRoute.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onMarketOrders = {
+                            navController.navigate(MarketOrderListRoute.route)
+                        },
+                        onSettings = {
+                            navController.navigate(SettingsRoute.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
+            },
 
-        bottomBar = {
-            if (
-                shellState.showTopBar &&
-                !immersiveReadingState.isActive
-            ) {
-                MainBottomBar(
-                    navController = navController,
-                    currentRoute = currentRoute,
-                )
-            }
-        },
-    ) { innerPadding ->
+            bottomBar = {
+                if (
+                    shellState.showTopBar &&
+                    !immersiveReadingState.isActive
+                ) {
+                    MainBottomBar(
+                        navController = navController,
+                        currentRoute = currentRoute,
+                    )
+                }
+            },
+        ) { innerPadding ->
 
-        MainNavGraph(
-            navController = navController,
-            modifier = Modifier.padding(innerPadding),
-            pdfDocumentLoader = pdfDocumentLoader,
-            dependencies = navigationDependencies,
-            appearance = appearance,
-            weekStart = weekStart,
-            docReadingPreset = docReadingPreset,
-            onAppearanceChange = onAppearanceChange,
-            onDocReadingPresetChange = onDocReadingPresetChange,
-            onWeekStartChange = onWeekStartChange,
-            onLogin = onLogin,
-            onRetryAuth = onRetryAuth,
-            onRestoreAuth = onRestoreAuth,
-            onReSignIn = onReSignIn,
-            onSignOut = onSignOut,
-        )
+            MainNavGraph(
+                navController = navController,
+                modifier = Modifier.padding(innerPadding),
+                pdfDocumentLoader = pdfDocumentLoader,
+                dependencies = navigationDependencies,
+                appearance = appearance,
+                weekStart = weekStart,
+                docReadingPreset = docReadingPreset,
+                onAppearanceChange = onAppearanceChange,
+                onDocReadingPresetChange = onDocReadingPresetChange,
+                onWeekStartChange = onWeekStartChange,
+                onLogin = onLogin,
+                onRetryAuth = onRetryAuth,
+                onRestoreAuth = onRestoreAuth,
+                onReSignIn = onReSignIn,
+                onSignOut = onSignOut,
+            )
+
+        }
+
     }
 }

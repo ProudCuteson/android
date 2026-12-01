@@ -9,6 +9,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Fullscreen
 
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -30,9 +35,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 
-import top.role.android.feature.slide.render.SlidePageCanvas
 import top.role.android.core.model.chart.MobileChartRuntime
 import top.role.android.core.model.slide.MobileSlidePage
+import top.role.android.feature.slide.components.SlideLandscapeReader
+import top.role.android.feature.slide.render.SlidePageCanvas
 import top.role.android.core.model.slide.MobileSlideSummary
 import top.role.android.core.ui.imageviewer.PreviewableImage
 import top.role.android.feature.note.editor.richtext.RichTextReadingView
@@ -48,6 +54,7 @@ private val referencePreviewJson = Json {
 /**
  * Space Service 关联内容只读预览。
  */
+
 @Composable
 fun EntityServiceReferencePreviewScreen(
     state: EntityServiceReferencePreviewUiState,
@@ -66,39 +73,73 @@ fun EntityServiceReferencePreviewScreen(
     val title = payload?.stringValue("title")
         ?: "关联内容"
 
+    var showLandscapeReader by remember {
+        mutableStateOf(false)
+    }
+
+    // 只有当前确实是 Slide 内容时才进入沉浸式布局。
+    val immersiveSlide =
+        showLandscapeReader &&
+                payload?.stringValue("type") == "slide"
+
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+        modifier = if (immersiveSlide) {
+            Modifier.fillMaxSize()
+        } else {
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+        },
     ) {
 
-        // 顶部导航
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(
-                onClick = onBack,
-            ) {
-                Text("返回")
-            }
+        // MARK: Header
 
-            Text(
-                text = title,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 8.dp),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-            )
+        if (!immersiveSlide) {
+            Column {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        onClick = onBack,
+                    ) {
+                        Text("返回")
+                    }
+
+                    Text(
+                        text = title,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 8.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                    )
+
+                    if (payload?.stringValue("type") == "slide") {
+                        IconButton(
+                            onClick = {
+                                showLandscapeReader = true
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Fullscreen,
+                                contentDescription = "横屏阅读",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
+                HorizontalDivider()
+            }
         }
 
-        HorizontalDivider()
+        // MARK: Content
 
         when {
             state.isLoading -> {
@@ -132,12 +173,10 @@ fun EntityServiceReferencePreviewScreen(
             }
 
             payload != null -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                ) {
+
+                if (immersiveSlide) {
+
+                    // 横屏模式：不再经过外层 ScrollView。
                     ReferenceContentBody(
                         payload = payload,
                         media = state.media,
@@ -147,7 +186,38 @@ fun EntityServiceReferencePreviewScreen(
                         pdfErrorMessage = state.pdfErrorMessage,
                         onRetryPdfDelivery = onRetryPdfDelivery,
                         onOpenPdf = onOpenPdf,
+                        showDescription = false,
+                        showLandscapeReader = true,
+                        onExitLandscape = {
+                            showLandscapeReader = false
+                        },
                     )
+
+                } else {
+
+                    // 普通预览模式：保持原有布局。
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
+                    ) {
+                        ReferenceContentBody(
+                            payload = payload,
+                            media = state.media,
+                            onRetryMediaPreview = onRetryMediaPreview,
+                            isPdfLoading = state.isPdfLoading,
+                            pdfDelivery = state.pdfDelivery,
+                            pdfErrorMessage = state.pdfErrorMessage,
+                            onRetryPdfDelivery = onRetryPdfDelivery,
+                            onOpenPdf = onOpenPdf,
+                            showDescription = true,
+                            showLandscapeReader = false,
+                            onExitLandscape = {
+                                showLandscapeReader = false
+                            },
+                        )
+                    }
                 }
             }
 
@@ -176,10 +246,15 @@ private fun ReferenceContentBody(
     pdfErrorMessage: String?,
     onRetryPdfDelivery: (String) -> Unit,
     onOpenPdf: (String, String, String) -> Unit,
+
+    // 新增
+    showDescription: Boolean,
+    showLandscapeReader: Boolean,
+    onExitLandscape: () -> Unit,
 ) {
     val description = payload.stringValue("description")
 
-    if (!description.isNullOrBlank()) {
+    if (showDescription && !description.isNullOrBlank()) {
         Text(
             text = description,
             style = MaterialTheme.typography.bodyMedium,
@@ -189,11 +264,8 @@ private fun ReferenceContentBody(
     }
 
     when (payload.stringValue("type")) {
-
         "note" -> {
-            NoteReferenceContent(
-                payload = payload,
-            )
+            NoteReferenceContent(payload = payload)
 
             EntityServiceReferenceImages(
                 media = media,
@@ -202,14 +274,14 @@ private fun ReferenceContentBody(
         }
 
         "doc" -> {
-            DocReferenceContent(
-                payload = payload,
-            )
+            DocReferenceContent(payload = payload)
         }
 
         "slide" -> {
             SlideReferenceContent(
                 payload = payload,
+                showLandscapeReader = showLandscapeReader,
+                onExitLandscape = onExitLandscape,
             )
         }
 
@@ -456,37 +528,33 @@ private fun DocReferenceContent(
 @Composable
 private fun SlideReferenceContent(
     payload: JsonObject,
+    showLandscapeReader: Boolean,
+    onExitLandscape: () -> Unit,
 ) {
+    // MARK: - Parse Slide Data
+
     val slideData = remember(payload) {
         runCatching {
             val slide = MobileSlideSummary(
-                slideId = payload["id"]!!
-                    .jsonPrimitive.content,
-                title = payload["title"]!!
-                    .jsonPrimitive.content,
+                slideId = payload["id"]!!.jsonPrimitive.content,
+                title = payload["title"]!!.jsonPrimitive.content,
                 description = payload["description"]
                     ?.jsonPrimitive
                     ?.contentOrNull,
-                canvasW = payload["canvasW"]!!
-                    .jsonPrimitive.double,
-                canvasH = payload["canvasH"]!!
-                    .jsonPrimitive.double,
+                canvasW = payload["canvasW"]!!.jsonPrimitive.double,
+                canvasH = payload["canvasH"]!!.jsonPrimitive.double,
             )
 
-            val pages = referencePreviewJson
-                .decodeFromJsonElement(
-                    ListSerializer(
-                        MobileSlidePage.serializer()
-                    ),
-                    payload["cards"]
-                        ?: error("Slide cards 不存在"),
-                )
+            val pages = referencePreviewJson.decodeFromJsonElement(
+                ListSerializer(MobileSlidePage.serializer()),
+                payload["cards"] ?: error("Slide cards 不存在"),
+            )
 
             slide to pages
-        }.onFailure { error ->
-
         }.getOrNull()
     }
+
+    // MARK: - Parse Error
 
     if (slideData == null) {
         Text("演示文稿解析失败")
@@ -499,6 +567,20 @@ private fun SlideReferenceContent(
         Text("暂无可展示页面")
         return
     }
+
+    // MARK: - Landscape Reader
+
+    if (showLandscapeReader) {
+        SlideLandscapeReader(
+            slide = slide,
+            pages = pages,
+            initialPageIndex = 0,
+            onExit = onExitLandscape,
+        )
+        return
+    }
+
+    // MARK: - Normal Preview
 
     Column(
         modifier = Modifier.fillMaxWidth(),

@@ -9,9 +9,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -21,11 +22,11 @@ import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.Calendar
 
 @Composable
 internal fun ChatConversationOperationErrors(
-    state:
-    ChatConversationUiState,
+    state: ChatConversationUiState,
 ) {
     state.sendErrorMessage
         ?.takeIf {
@@ -39,13 +40,10 @@ internal fun ChatConversationOperationErrors(
 
     state.imageSendErrorMessage
         ?.takeIf {
-            it.isNotBlank() &&
-                    state.imageDraft == null
+            it.isNotBlank() && state.imageDraft == null
         }
         ?.let { error ->
-            ChatInlineError(
-                error
-            )
+            ChatInlineError(error)
         }
 
     state.messageOperationError
@@ -53,47 +51,27 @@ internal fun ChatConversationOperationErrors(
             it.isNotBlank()
         }
         ?.let { error ->
-            ChatInlineError(
-                error
-            )
+            ChatInlineError(error)
         }
 }
 
 @Composable
 private fun ChatInlineError(
-    text:
-    String,
+    text: String,
 ) {
-    androidx.compose.material3.Text(
-        text =
-            text,
-
-        style =
-            androidx.compose.material3
-                .MaterialTheme
-                .typography
-                .bodySmall,
-
-        color =
-            androidx.compose.material3
-                .MaterialTheme
-                .colorScheme
-                .error,
-
-        modifier =
-            Modifier
-                .fillMaxWidth(),
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.fillMaxWidth(),
     )
 }
 
 @Composable
 internal fun ChatConversationLoading() {
     Box(
-        modifier =
-            Modifier.fillMaxSize(),
-
-        contentAlignment =
-            Alignment.Center,
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
     ) {
         CircularProgressIndicator()
     }
@@ -104,21 +82,13 @@ internal fun ChatConversationLoading() {
 )
 @Composable
 internal fun ChatConversationUnavailable(
-    title:
-    String,
-
-    onBack:
-        () -> Unit,
-
-    actionLabel:
-    String? = null,
-
-    onAction:
-    (() -> Unit)? = null,
+    title: String,
+    onBack: () -> Unit,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
     Column(
-        modifier =
-            Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
     ) {
         TopAppBar(
             title = {
@@ -129,44 +99,26 @@ internal fun ChatConversationUnavailable(
 
             navigationIcon = {
                 IconButton(
-                    onClick =
-                        onBack,
+                    onClick = onBack,
                 ) {
                     Icon(
-                        imageVector =
-                            Icons
-                                .AutoMirrored
-                                .Filled
-                                .ArrowBack,
-
-                        contentDescription =
-                            "返回",
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "返回",
                     )
                 }
             },
         )
 
         Box(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-
-            contentAlignment =
-                Alignment.Center,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentAlignment = Alignment.Center,
         ) {
             Column(
-                horizontalAlignment =
-                    Alignment.CenterHorizontally,
-
-                verticalArrangement =
-                    Arrangement.spacedBy(
-                        8.dp
-                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text =
-                        title,
+                    text = title,
                 )
 
                 if (
@@ -174,12 +126,10 @@ internal fun ChatConversationUnavailable(
                     onAction != null
                 ) {
                     TextButton(
-                        onClick =
-                            onAction,
+                        onClick = onAction,
                     ) {
                         Text(
-                            text =
-                                actionLabel,
+                            text = actionLabel,
                         )
                     }
                 }
@@ -188,16 +138,67 @@ internal fun ChatConversationUnavailable(
     }
 }
 
+
 internal fun formatMessageTime(
-    value:
-    Double,
+    value: Double,
 ): String {
-    return SimpleDateFormat(
+    val date = Date(value.toLong())
+    val now = Date()
+
+    val calendar = Calendar.getInstance()
+    val messageCalendar = Calendar.getInstance().apply {
+        time = date
+    }
+
+    val timeText = SimpleDateFormat(
         "HH:mm",
         Locale.getDefault(),
-    ).format(
-        Date(
-            value.toLong()
-        )
-    )
+    ).format(date)
+
+    return when {
+        calendar.get(Calendar.YEAR) ==
+                messageCalendar.get(Calendar.YEAR) &&
+                calendar.get(Calendar.DAY_OF_YEAR) ==
+                messageCalendar.get(Calendar.DAY_OF_YEAR) -> {
+            timeText
+        }
+
+        isYesterday(date, now) -> {
+            "昨天 $timeText"
+        }
+
+        calendar.get(Calendar.YEAR) ==
+                messageCalendar.get(Calendar.YEAR) -> {
+            SimpleDateFormat(
+                "M/d HH:mm",
+                Locale.getDefault(),
+            ).format(date)
+        }
+
+        else -> {
+            SimpleDateFormat(
+                "yyyy/M/d HH:mm",
+                Locale.getDefault(),
+            ).format(date)
+        }
+    }
+}
+
+private fun isYesterday(
+    date: Date,
+    now: Date,
+): Boolean {
+    val yesterday = Calendar.getInstance().apply {
+        time = now
+        add(Calendar.DAY_OF_YEAR, -1)
+    }
+
+    val message = Calendar.getInstance().apply {
+        time = date
+    }
+
+    return yesterday.get(Calendar.YEAR) ==
+            message.get(Calendar.YEAR) &&
+            yesterday.get(Calendar.DAY_OF_YEAR) ==
+            message.get(Calendar.DAY_OF_YEAR)
 }
