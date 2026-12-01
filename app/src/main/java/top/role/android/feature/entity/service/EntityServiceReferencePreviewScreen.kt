@@ -7,6 +7,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.builtins.ListSerializer
@@ -14,9 +17,6 @@ import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-import top.role.android.feature.slide.render.SlidePageCanvas
-
-import top.role.android.core.model.chart.MobileChartRuntime
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,28 +25,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.serialization.builtins.ListSerializer
-
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 
-import top.role.android.core.model.note.content.BlockContent
-import top.role.android.core.model.content.MobileRenderBlock
+import top.role.android.feature.slide.render.SlidePageCanvas
+import top.role.android.core.model.chart.MobileChartRuntime
 import top.role.android.core.model.slide.MobileSlidePage
 import top.role.android.core.model.slide.MobileSlideSummary
 import top.role.android.core.ui.imageviewer.PreviewableImage
-
 import top.role.android.feature.note.editor.richtext.RichTextReadingView
-import top.role.android.feature.slide.render.SlidePageCanvas
 import top.role.android.core.model.content.MobileRenderDoc
 import top.role.android.feature.reading.components.MobileDocRenderer
-
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import top.role.android.core.model.note.content.NoteContentCodec
 
 private val referencePreviewJson = Json {

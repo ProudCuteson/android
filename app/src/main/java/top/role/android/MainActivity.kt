@@ -7,7 +7,6 @@ import androidx.activity.enableEdgeToEdge
 
 import top.role.android.app.TopRoleApp
 
-
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(

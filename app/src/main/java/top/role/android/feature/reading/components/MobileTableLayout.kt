@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.constrainHeight
 
+import top.role.android.ui.typography.DocReaderStyle
 import top.role.android.core.model.content.MobileTableBlock
 import top.role.android.core.model.content.MobileTableCell
 
@@ -129,6 +130,12 @@ internal fun buildTablePlacedCells(
  *
  * 没有有效列宽时才采用等宽布局。
  */
+/**
+ * 保留后端列宽比例。
+ *
+ * 没有有效列宽时采用等宽布局。
+ * 最小列宽及基准宽度由 DocReaderStyle 提供。
+ */
 internal fun resolveTableColumnWidths(
     block: MobileTableBlock,
     viewportWidth: Dp,
@@ -140,51 +147,56 @@ internal fun resolveTableColumnWidths(
         return emptyList()
     }
 
-    val widthPct =
-        block.tableWidthPct
-            ?.takeIf {
-                it.isFinite() && it > 0
-            }
-            ?.coerceAtMost(100.0)
-            ?: 100.0
+    val widthPct = block.tableWidthPct
+        ?.takeIf {
+            it.isFinite() && it > 0
+        }
+        ?.coerceAtMost(100.0)
+        ?: 100.0
 
     val requestedWidth =
         viewportWidth.value.toDouble() *
                 widthPct / 100.0
 
-    val minTableWidth =
-        block.minTableWidth
-            ?.takeIf {
-                it.isFinite() && it > 0
-            }
-            ?: 0.0
+    val minTableWidth = block.minTableWidth
+        ?.takeIf {
+            it.isFinite() && it > 0
+        }
+        ?: 0.0
 
-    val targetWidth =
-        maxOf(
-            requestedWidth,
-            minTableWidth,
-            count * 110.0,
-        )
+    val targetWidth = maxOf(
+        requestedWidth,
 
-    val weights =
-        block.columnWidths
-            ?.takeIf { it.size >= count }
-            ?.take(count)
-            ?.map {
-                if (it.isFinite() && it > 0) {
-                    it
-                } else {
-                    110.0
-                }
+        minTableWidth,
+
+        count * DocReaderStyle.tableDefaultColumnWidth,
+    )
+
+    val weights = block.columnWidths
+        ?.takeIf {
+            it.size >= count
+        }
+        ?.take(count)
+        ?.map {
+
+            if (it.isFinite() && it > 0) {
+
+                it
+
+            } else {
+
+                DocReaderStyle.tableDefaultColumnWidth
             }
-            ?: List(count) { 1.0 }
+        }
+        ?: List(count) { 1.0 }
 
     val totalWeight = weights.sum()
 
     return weights.map { weight ->
 
         maxOf(
-            96.0,
+            DocReaderStyle.tableMinColumnWidth,
+
             targetWidth * weight / totalWeight,
         ).dp
     }
@@ -193,8 +205,8 @@ internal fun resolveTableColumnWidths(
 /**
  * 基础行高。
  *
- * 后端高度作为最小值，
  * 最终高度仍由单元格实际内容决定。
+ * 是否保留作者设置的行高由 DocReaderStyle 控制。
  */
 internal fun resolveTableRowHeights(
     block: MobileTableBlock,
@@ -206,26 +218,34 @@ internal fun resolveTableRowHeights(
         return emptyList()
     }
 
-    val minHeight =
-        block.minRowHeight
-            ?.takeIf {
-                it.isFinite() && it > 0
-            }
-            ?: 36.0
+    val minHeight = block.minRowHeight
+        ?.takeIf {
+            it.isFinite() && it > 0
+        }
+        ?: DocReaderStyle.tableMinRowHeight
 
     return List(rowCount) { row ->
 
         val configured =
-            block.rowHeights
-                ?.getOrNull(row)
-                ?.takeIf {
-                    it.isFinite() && it > 0
-                }
-                ?: 0.0
+            if (DocReaderStyle.tableRespectOriginalRowHeight) {
+
+                block.rowHeights
+                    ?.getOrNull(row)
+                    ?.takeIf {
+                        it.isFinite() && it > 0
+                    }
+                    ?: 0.0
+
+            } else {
+
+                0.0
+            }
 
         maxOf(
-            36.0,
+            DocReaderStyle.tableMinRowHeight,
+
             minHeight,
+
             configured,
         ).dp
     }

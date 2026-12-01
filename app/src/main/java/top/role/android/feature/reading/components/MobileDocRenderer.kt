@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 
 import top.role.android.core.model.chart.MobileChartRuntime
@@ -40,6 +39,11 @@ import top.role.android.core.model.content.MobileDisclosureBlock
 import top.role.android.core.model.content.MobileDividerBlock
 import top.role.android.core.model.content.MobileSoftBreakBlock
 
+import top.role.android.ui.typography.DocReaderStyle
+import top.role.android.ui.typography.LocalDocReadingTypography
+
+// MARK: - Document
+
 /**
  * 完整 Doc 正文渲染入口。
  */
@@ -49,13 +53,15 @@ fun MobileDocRenderer(
     modifier: Modifier = Modifier,
     charts: Map<String, MobileChartRuntime> = emptyMap(),
 ) {
+
+    val typography = LocalDocReadingTypography.current
+
     Column(
         modifier = modifier.fillMaxWidth(),
 
-        verticalArrangement =
-            Arrangement.spacedBy(
-                ReadingDimens.BlockSpacing
-            ),
+        verticalArrangement = Arrangement.spacedBy(
+            typography.blockSpacing,
+        ),
     ) {
 
         renderDoc.blocks.forEach { block ->
@@ -71,6 +77,8 @@ fun MobileDocRenderer(
     }
 }
 
+// MARK: - Block Dispatch
+
 /**
  * 单个 Block 的统一渲染入口。
  *
@@ -82,6 +90,7 @@ fun MobileRenderBlockView(
     modifier: Modifier = Modifier,
     charts: Map<String, MobileChartRuntime> = emptyMap(),
 ) {
+
     Box(
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -159,6 +168,8 @@ fun MobileRenderBlockView(
     }
 }
 
+// MARK: - Text Block
+
 /**
  * Paragraph、Heading、Caption。
  */
@@ -166,50 +177,50 @@ fun MobileRenderBlockView(
 private fun MobileTextBlockView(
     block: MobileTextBlock,
 ) {
-    val style =
-        resolveTextBlockStyle(block)
+
+    val typography = LocalDocReadingTypography.current
+
+    val headingLevel =
+        block.level?.toInt() ?: 1
+
+    val style = when (block.role) {
+
+        "heading" ->
+            typography.heading(headingLevel)
+
+        "caption" ->
+            typography.caption
+
+        else ->
+            typography.body
+    }
 
     val topPadding =
         if (block.role == "heading") {
 
-            when (block.level?.toInt() ?: 1) {
-
-                1 ->
-                    ReadingDimens.Heading1TopSpacing
-
-                2 ->
-                    ReadingDimens.Heading2TopSpacing
-
-                3 ->
-                    ReadingDimens.Heading3TopSpacing
-
-                else ->
-                    ReadingDimens.HeadingSmallTopSpacing
-            }
+            DocReaderStyle.headingTopSpacing(
+                headingLevel,
+            )
 
         } else {
-            ReadingDimens.ParagraphTopSpacing
+
+            DocReaderStyle.paragraphTopSpacing
         }
 
-    val modifier =
-        Modifier
-            .fillMaxWidth()
-            .padding(top = topPadding)
+    val modifier = Modifier
+        .fillMaxWidth()
+        .padding(top = topPadding)
 
-    val textAlign =
-        resolveMobileTextAlign(
-            block.align
-        )
+    val textAlign = resolveMobileTextAlign(
+        block.align,
+    )
 
-    /*
-     * 保留作者主动创建的空白段落。
-     */
+    // 保留作者主动创建的空白段落。
+
     if (
         block.empty == true ||
         block.inlines.isEmpty() ||
-        block.inlines.all {
-            it.text.isEmpty()
-        }
+        block.inlines.all { it.text.isEmpty() }
     ) {
 
         Text(
@@ -227,57 +238,37 @@ private fun MobileTextBlockView(
         modifier = modifier,
         baseStyle = style,
         textAlign = textAlign,
+        fontScale = typography.fontScale,
     )
 }
 
-@Composable
-private fun resolveTextBlockStyle(
-    block: MobileTextBlock,
-): TextStyle {
+// MARK: - Quote
 
-    return when (block.role) {
-
-        "heading" ->
-            readingHeadingStyle(
-                level = block.level?.toInt() ?: 1,
-            )
-
-        "caption" ->
-            readingCaptionStyle()
-
-        else ->
-            readingParagraphStyle()
-    }
-}
-
-/**
- * Quote。
- *
- * 保留原有引用背景、侧边色条及字号。
- */
 @Composable
 private fun MobileQuoteBlockView(
     block: MobileQuoteBlock,
 ) {
+
+    val typography = LocalDocReadingTypography.current
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .background(
-                color =
-                    MaterialTheme.colorScheme
-                        .surfaceContainerLow,
+                color = MaterialTheme.colorScheme
+                    .surfaceContainerLow,
 
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(
+                    DocReaderStyle.quoteCornerRadius,
+                ),
             )
             .padding(
                 horizontal =
-                    ReadingDimens
-                        .QuotePaddingHorizontal,
+                    DocReaderStyle.quotePaddingHorizontal,
 
                 vertical =
-                    ReadingDimens
-                        .QuotePaddingVertical,
+                    DocReaderStyle.quotePaddingVertical,
             ),
 
         verticalAlignment = Alignment.Top,
@@ -285,20 +276,28 @@ private fun MobileQuoteBlockView(
 
         Box(
             modifier = Modifier
-                .width(4.dp)
+                .width(
+                    DocReaderStyle.quoteIndicatorWidth,
+                )
                 .fillMaxHeight()
                 .background(
-                    color =
-                        MaterialTheme.colorScheme
-                            .primary
-                            .copy(alpha = 0.45f),
+                    color = MaterialTheme.colorScheme
+                        .primary
+                        .copy(
+                            alpha =
+                                DocReaderStyle.quoteIndicatorAlpha,
+                        ),
 
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(
+                        DocReaderStyle.quoteIndicatorCornerRadius,
+                    ),
                 ),
         )
 
         Spacer(
-            modifier = Modifier.width(12.dp),
+            modifier = Modifier.width(
+                DocReaderStyle.quoteContentSpacing,
+            ),
         )
 
         MobileInlineText(
@@ -306,45 +305,51 @@ private fun MobileQuoteBlockView(
 
             modifier = Modifier.weight(1f),
 
-            baseStyle = readingQuoteStyle(),
+            baseStyle = typography.quote,
 
-            textAlign =
-                resolveMobileTextAlign(
-                    block.align
-                ),
+            textAlign = resolveMobileTextAlign(
+                block.align,
+            ),
+
+            fontScale = typography.fontScale,
         )
     }
 }
 
+// MARK: - List
+
 /**
- * List。
- *
  * 支持 bulleted、numbered、todo 及缩进。
  */
 @Composable
 private fun MobileListBlockView(
     block: MobileListBlock,
 ) {
-    val style = readingListStyle()
+
+    val typography = LocalDocReadingTypography.current
+
+    val style = typography.list
 
     val counters = mutableMapOf<Int, Int>()
 
     Column(
         modifier = Modifier.fillMaxWidth(),
 
-        verticalArrangement =
-            Arrangement.spacedBy(
-                ReadingDimens.ListItemSpacing
-            ),
+        verticalArrangement = Arrangement.spacedBy(
+            DocReaderStyle.listItemSpacing,
+        ),
     ) {
 
         block.items.forEach { item ->
 
-            val indent = (item.indent ?: 0).toInt().coerceAtLeast(0)
+            val indent = (item.indent ?: 0)
+                .toInt()
+                .coerceAtLeast(0)
 
             val marker = when (block.listKind) {
 
                 "todo" -> {
+
                     if (item.checked == true) {
                         "☑"
                     } else {
@@ -360,7 +365,8 @@ private fun MobileListBlockView(
                             counters.remove(it)
                         }
 
-                    val number = (counters[indent] ?: 0) + 1
+                    val number =
+                        (counters[indent] ?: 0) + 1
 
                     counters[indent] = number
 
@@ -370,12 +376,11 @@ private fun MobileListBlockView(
                 else -> "•"
             }
 
-            /*
-             * 限制实际视觉缩进，
-             * 避免手机上深层列表没有正文空间。
-             */
-            val visualIndent =
-                indent.coerceAtMost(4)
+            // 限制视觉缩进，保留正文显示空间。
+
+            val visualIndent = indent.coerceAtMost(
+                DocReaderStyle.listMaxVisualIndent,
+            )
 
             key(item.id) {
 
@@ -383,7 +388,8 @@ private fun MobileListBlockView(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
-                            start = (visualIndent * 16).dp
+                            start = DocReaderStyle
+                                .listIndentWidth * visualIndent,
                         ),
 
                     verticalAlignment = Alignment.Top,
@@ -393,14 +399,19 @@ private fun MobileListBlockView(
                         text = marker,
 
                         modifier = Modifier
-                            .widthIn(min = 30.dp)
-                            .padding(end = 4.dp),
+                            .widthIn(
+                                min = DocReaderStyle
+                                    .listMarkerMinWidth,
+                            )
+                            .padding(
+                                end = DocReaderStyle
+                                    .listMarkerSpacing,
+                            ),
 
                         style = style,
 
-                        color =
-                            MaterialTheme.colorScheme
-                                .onSurfaceVariant,
+                        color = MaterialTheme.colorScheme
+                            .onSurfaceVariant,
                     )
 
                     if (
@@ -412,7 +423,9 @@ private fun MobileListBlockView(
 
                         Text(
                             text = " ",
+
                             modifier = Modifier.weight(1f),
+
                             style = style,
                         )
 
@@ -425,10 +438,11 @@ private fun MobileListBlockView(
 
                             baseStyle = style,
 
-                            textAlign =
-                                resolveMobileTextAlign(
-                                    block.align
-                                ),
+                            textAlign = resolveMobileTextAlign(
+                                block.align,
+                            ),
+
+                            fontScale = typography.fontScale,
                         )
                     }
                 }
@@ -437,30 +451,32 @@ private fun MobileListBlockView(
     }
 }
 
-/**
- * Divider。
- */
+// MARK: - Divider
+
 @Composable
 private fun MobileDividerBlockView(
     block: MobileDividerBlock,
 ) {
-    val spacingBefore =
-        block.spacingBefore
-            ?.takeIf {
-                it.isFinite() && it >= 0
-            }
-            ?.coerceAtMost(48.0)
-            ?.dp
-            ?: 0.dp
 
-    val spacingAfter =
-        block.spacingAfter
-            ?.takeIf {
-                it.isFinite() && it >= 0
-            }
-            ?.coerceAtMost(48.0)
-            ?.dp
-            ?: 0.dp
+    val spacingBefore = block.spacingBefore
+        ?.takeIf {
+            it.isFinite() && it >= 0
+        }
+        ?.coerceAtMost(
+            DocReaderStyle.dividerMaxSpacing,
+        )
+        ?.dp
+        ?: 0.dp
+
+    val spacingAfter = block.spacingAfter
+        ?.takeIf {
+            it.isFinite() && it >= 0
+        }
+        ?.coerceAtMost(
+            DocReaderStyle.dividerMaxSpacing,
+        )
+        ?.dp
+        ?: 0.dp
 
     HorizontalDivider(
         modifier = Modifier
@@ -470,32 +486,33 @@ private fun MobileDividerBlockView(
                 bottom = spacingAfter,
             ),
 
-        thickness = 1.dp,
+        thickness = DocReaderStyle.dividerThickness,
 
-        color =
-            MaterialTheme.colorScheme
-                .outlineVariant,
+        color = MaterialTheme.colorScheme.outlineVariant,
     )
 }
 
+// MARK: - SoftBreak
+
 /**
- * SoftBreak。
- *
- * 当前协议以独立 Block 表达，
- * 因此在阅读端表现为垂直间距。
+ * 独立 SoftBreak Block 表现为垂直留白。
  */
 @Composable
 private fun MobileSoftBreakBlockView(
     block: MobileSoftBreakBlock,
 ) {
+
     Spacer(
         modifier = Modifier
             .fillMaxWidth()
             .height(
                 if (block.isInline == true) {
-                    4.dp
+
+                    DocReaderStyle.inlineSoftBreakHeight
+
                 } else {
-                    12.dp
+
+                    DocReaderStyle.softBreakHeight
                 }
             ),
     )

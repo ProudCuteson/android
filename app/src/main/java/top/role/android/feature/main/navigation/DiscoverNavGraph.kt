@@ -50,10 +50,12 @@ import top.role.android.feature.membership.MembershipScreen
 import top.role.android.feature.membership.MembershipViewModel
 import top.role.android.feature.membership.MembershipViewModelFactory
 import top.role.android.app.navigation.EntityServiceRoute
+import top.role.android.core.preferences.DocReadingPreset
 
 fun NavGraphBuilder.discoverNavGraph(
     navController: NavHostController,
     dependencies: MainNavigationDependencies,
+    docReadingPreset: DocReadingPreset,
     onLogin: () -> Unit,
     onRetryAuth: () -> Unit,
     onReSignIn: () -> Unit,
@@ -555,6 +557,7 @@ fun NavGraphBuilder.discoverNavGraph(
 
         DocDetailScreen(
             state = docDetailState,
+            docReadingPreset = docReadingPreset,
             onSpaceClick = {
                 docDetailState.detail?.space?.let { space ->
                     navController.navigate(
@@ -597,6 +600,7 @@ fun NavGraphBuilder.discoverNavGraph(
             state = slideDetailState,
             onPreviousPage = slideViewModel::goToPreviousPage,
             onNextPage = slideViewModel::goToNextPage,
+            onSelectPage = slideViewModel::goToPage,
             onLoadQuestions = slideViewModel::loadQuestions,
             onSubmitQuestion = { text, onSuccess ->
                 slideViewModel.submitQuestion(
@@ -610,5 +614,6 @@ fun NavGraphBuilder.discoverNavGraph(
             onClearQuestionActionError = slideViewModel::clearQuestionActionError,
             onRetry = slideViewModel::retry,
         )
+
     }
 }

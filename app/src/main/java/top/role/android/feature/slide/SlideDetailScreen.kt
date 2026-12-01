@@ -1,5 +1,6 @@
 package top.role.android.feature.slide
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,65 +9,125 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.rememberLazyListState
+
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Fullscreen
 import androidx.compose.material.icons.outlined.QuestionAnswer
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.background
-import top.role.android.ui.theme.LocalTopRoleDarkTheme
-import top.role.android.feature.slide.qa.SlideAskSheet
-import top.role.android.feature.slide.render.SlidePageCanvas
 
+import kotlinx.coroutines.launch
+
+import top.role.android.feature.slide.components.SlideContinuousReader
+import top.role.android.feature.slide.components.SlideLandscapeReader
+import top.role.android.feature.slide.components.estimateSlidePageIndex
+import top.role.android.feature.slide.components.resolveSlideQuestionPages
+import top.role.android.feature.slide.qa.SlideAskSheet
+
+
+// MARK: - Slide Detail Screen
+
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun SlideDetailScreen(
     state: SlideDetailUiState,
+
+    // 暂时保留，兼容现有导航调用。
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
+
+    onSelectPage: (Int) -> Unit,
+
     onLoadQuestions: () -> Unit,
+
     onSubmitQuestion: (
         text: String,
         onSuccess: () -> Unit,
     ) -> Unit,
-    onMarkQuestionAnswered: (
-        questionId: String,
-    ) -> Unit,
-    onHideQuestion: (
-        questionId: String,
-    ) -> Unit,
+
+    onMarkQuestionAnswered: (String) -> Unit,
+    onHideQuestion: (String) -> Unit,
+
     onClearQuestionSubmitError: () -> Unit,
     onClearQuestionActionError: () -> Unit,
+
     onRetry: () -> Unit,
 ) {
+
+    // MARK: Question Sheet State
+
     var showAskSheet by remember {
         mutableStateOf(false)
     }
 
+    var candidatePageIndices by remember {
+        mutableStateOf(emptyList<Int>())
+    }
+
+    var pendingQuestionPage by remember {
+        mutableStateOf<Int?>(null)
+    }
+
+    // MARK: Prepare Question Page
+
+    /*
+     * 等待 ViewModel 确认提问目标页码，
+     * 再打开问题面板。
+     *
+     * 避免 Sheet 首次加载上一页的问题。
+     */
+    LaunchedEffect(
+        pendingQuestionPage,
+        state.currentPageIndex,
+        state.pageCount,
+    ) {
+
+        val target = pendingQuestionPage
+            ?: return@LaunchedEffect
+
+        if (target !in 0 until state.pageCount) {
+            pendingQuestionPage = null
+            return@LaunchedEffect
+        }
+
+        if (state.currentPageIndex == target) {
+
+            pendingQuestionPage = null
+            showAskSheet = true
+        }
+    }
+
+    // MARK: Detail Content
+
     when {
+
         state.isLoading -> {
             SlideDetailLoading()
         }
@@ -83,50 +144,104 @@ fun SlideDetailScreen(
         }
 
         state.detail != null -> {
+
             SlideDetailContent(
                 state = state,
-                onPreviousPage = onPreviousPage,
-                onNextPage = onNextPage,
-                onOpenQuestions = {
-                    onClearQuestionSubmitError()
-                    onClearQuestionActionError()
-                    showAskSheet = true
+
+                onOpenQuestions = { estimatedIndex ->
+
+                    if (
+                        state.pageCount > 0 &&
+                        !state.submittingQuestion &&
+                        state.questionActionId == null
+                    ) {
+
+                        val target = estimatedIndex.coerceIn(
+                            0,
+                            state.pageCount - 1,
+                        )
+
+                        // 固定本次提问的候选页码范围。
+
+                        candidatePageIndices =
+                            resolveSlideQuestionPages(
+                                estimatedPageIndex = target,
+                                pageCount = state.pageCount,
+                            )
+
+                        onClearQuestionSubmitError()
+                        onClearQuestionActionError()
+
+                        // 等待 ViewModel 更新目标页码。
+
+                        pendingQuestionPage = target
+
+                        onSelectPage(target)
+                    }
                 },
             )
         }
     }
 
+    // MARK: Question Sheet
 
     if (
         showAskSheet &&
-        state.detail != null
+        state.detail != null &&
+        state.pageCount > 0
     ) {
+
         SlideAskSheet(
             slideTitle = state.detail.slide.title,
+
             pageIndex = state.currentPageIndex,
             pageCount = state.pageCount,
+
+            candidatePageIndices = candidatePageIndices,
+            onSelectPage = onSelectPage,
+
             isOwner = state.isOwner,
+
             questions = if (state.isOwner) {
                 state.presenterQuestions
             } else {
                 state.questions
             },
+
             questionsLoading = state.questionsLoading,
             questionsError = state.questionsError,
+
             submitting = state.submittingQuestion,
             submitError = state.questionSubmitError,
+
             questionActionId = state.questionActionId,
             questionActionError = state.questionActionError,
+
             onDismiss = {
-                if (!state.submittingQuestion) { showAskSheet = false }
+
+                if (
+                    !state.submittingQuestion &&
+                    state.questionActionId == null
+                ) {
+                    showAskSheet = false
+                }
             },
-            onRefresh = { onLoadQuestions() },
+
+            onRefresh = {
+                onLoadQuestions()
+            },
+
             onSubmit = { text ->
-                onSubmitQuestion(text) { showAskSheet = false }
+
+                onSubmitQuestion(text) {
+                    showAskSheet = false
+                }
             },
+
             onMarkAnswered = { questionId ->
-                onMarkQuestionAnswered( questionId)
+                onMarkQuestionAnswered(questionId)
             },
+
             onHide = { questionId ->
                 onHideQuestion(questionId)
             },
@@ -134,311 +249,443 @@ fun SlideDetailScreen(
     }
 }
 
+
+// MARK: - Slide Detail Content
+
 @Composable
 private fun SlideDetailContent(
     state: SlideDetailUiState,
-    onPreviousPage: () -> Unit,
-    onNextPage: () -> Unit,
-    onOpenQuestions: () -> Unit,
+    onOpenQuestions: (Int) -> Unit,
 ) {
+
     val detail = state.detail ?: return
-    val isDark = LocalTopRoleDarkTheme.current
 
-    val pageBackground = if (isDark) {
-        Color(0xFF121212)
-    } else {
-        MaterialTheme.colorScheme.background
+    // MARK: Portrait Reading State
+
+    val listState = rememberLazyListState()
+
+    val scope = rememberCoroutineScope()
+
+    // MARK: Landscape State
+
+    var showLandscape by remember {
+        mutableStateOf(false)
     }
 
-    val primaryTextColor = if (isDark) {
-        Color(0xFFF2F2F2)
-    } else {
-        MaterialTheme.colorScheme.onBackground
+    var landscapeInitialPageIndex by remember {
+        mutableStateOf(0)
     }
 
-    val secondaryTextColor = if (isDark) {
-        Color(0xFFCACACA)
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
+    // MARK: Estimated Reading Page
+
+    val estimatedPageIndex by remember(
+        listState,
+        state.pageCount,
+    ) {
+
+        derivedStateOf {
+
+            listState.estimateSlidePageIndex(
+                pageCount = state.pageCount,
+            )
+        }
     }
+
+    // MARK: Landscape Reader
+
+    /*
+     * 横屏仅负责阅读。
+     *
+     * 不显示标题、简介、页码导航和提问入口。
+     *
+     * 竖屏 listState 保留在当前 Composition 中，
+     * 退出横屏时恢复原来的阅读位置。
+     */
+    if (showLandscape) {
+
+        SlideLandscapeReader(
+            slide = detail.slide,
+
+            pages = state.pages,
+
+            initialPageIndex = landscapeInitialPageIndex,
+
+            onExit = {
+                showLandscape = false
+            },
+        )
+
+        return
+    }
+
+    // MARK: Portrait Reader
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(pageBackground)
-            .padding(horizontal =16.dp),
+            .background(
+                MaterialTheme.colorScheme.background
+            ),
     ) {
 
-        Text(
-            text = detail.slide.title,
-            modifier = Modifier.padding(top =12.dp),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = primaryTextColor,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        // MARK: Reading Toolbar
 
-        detail.slide.description
-            ?.takeIf { it.isNotBlank() }
-            ?.let { description ->
+        SlideReadingToolbar(
+            pageIndex = estimatedPageIndex,
 
-                Text(
-                    text = description,
-                    modifier = Modifier.padding(
-                        top = 6.dp,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = secondaryTextColor,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            pageCount = state.pageCount,
 
-
-        Spacer(modifier =Modifier.height(16.dp))
-
-        if (state.currentPage != null) {
-            SlidePageCanvas(
-                slide = detail.slide,
-                page = state.currentPage!!,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        } else {
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "暂无演示页面",
-                    color = secondaryTextColor,
-                )
-            }
-        }
-
-        SlidePageControls(
-            state = state,
-            onPreviousPage = onPreviousPage,
-            onNextPage = onNextPage,
-        )
-
-        SlideInteractionBar(
             canAsk = state.canAsk,
+
             isOwner = state.isOwner,
-            onOpenQuestions = onOpenQuestions,
+
+            interactionEnabled =
+                !state.submittingQuestion &&
+                        state.questionActionId == null,
+
+            onSelectPage = { index ->
+
+                if (index in state.pages.indices) {
+
+                    scope.launch {
+
+                        /*
+                         * LazyColumn 第 0 项是 Header。
+                         *
+                         * Slide 页面从第 1 项开始。
+                         */
+                        listState.scrollToItem(
+                            index = index + 1,
+                        )
+                    }
+                }
+            },
+
+            onOpenQuestions = {
+
+                onOpenQuestions(
+                    listState.estimateSlidePageIndex(
+                        pageCount = state.pageCount,
+                    )
+                )
+            },
+
+            onOpenLandscape = {
+
+                landscapeInitialPageIndex =
+                    listState.estimateSlidePageIndex(
+                        pageCount = state.pageCount,
+                    )
+
+                showLandscape = true
+            },
+        )
+
+        HorizontalDivider()
+
+        // MARK: Continuous Reader
+
+        SlideContinuousReader(
+            slide = detail.slide,
+
+            pages = state.pages,
+
+            listState = listState,
+
+            modifier = Modifier.weight(1f),
+
+            header = {
+
+                item(
+                    key = "slide-header",
+                ) {
+
+                    SlideReadingHeader(
+                        title = detail.slide.title,
+                        description = detail.slide.description,
+                    )
+                }
+            },
         )
     }
 }
 
+
+// MARK: - Reading Header
+
 @Composable
-private fun SlidePageControls(
-    state: SlideDetailUiState,
-    onPreviousPage: () -> Unit,
-    onNextPage: () -> Unit,
+private fun SlideReadingHeader(
+    title: String,
+    description: String?,
 ) {
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+
+        verticalArrangement =
+            Arrangement.spacedBy(6.dp),
+    ) {
+
+        Text(
+            text = title,
+
+            style = MaterialTheme.typography.titleLarge,
+
+            fontWeight = FontWeight.SemiBold,
+
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+
+        description
+            ?.takeIf { it.isNotBlank() }
+            ?.let { text ->
+
+                Text(
+                    text = text,
+
+                    style = MaterialTheme.typography.bodyMedium,
+
+                    color =
+                        MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+    }
+}
+
+
+// MARK: - Reading Toolbar
+
+@Composable
+private fun SlideReadingToolbar(
+    pageIndex: Int,
+    pageCount: Int,
+
+    canAsk: Boolean,
+    isOwner: Boolean,
+
+    interactionEnabled: Boolean,
+
+    onSelectPage: (Int) -> Unit,
+    onOpenQuestions: () -> Unit,
+    onOpenLandscape: () -> Unit,
+) {
+
+    var showPageMenu by remember {
+        mutableStateOf(false)
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 12.dp),
+            .padding(horizontal = 8.dp),
+
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        IconButton(
-            enabled = state.hasPreviousPage,
-            onClick = onPreviousPage,
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "上一页",
-            )
+
+        // MARK: Page Navigation
+
+        Box {
+
+            TextButton(
+                enabled = pageCount > 0,
+
+                onClick = {
+                    showPageMenu = true
+                },
+            ) {
+
+                Text(
+                    text = if (pageCount > 0) {
+                        "${pageIndex + 1} / $pageCount"
+                    } else {
+                        "0 / 0"
+                    },
+                )
+
+                Icon(
+                    imageVector = Icons.Outlined.ArrowDropDown,
+
+                    contentDescription = "选择页面",
+                )
+            }
+
+            DropdownMenu(
+                expanded = showPageMenu,
+
+                onDismissRequest = {
+                    showPageMenu = false
+                },
+            ) {
+
+                repeat(pageCount) { index ->
+
+                    DropdownMenuItem(
+
+                        text = {
+
+                            Text(
+                                text = "第 ${index + 1} 页",
+
+                                color = if (index == pageIndex) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                            )
+                        },
+
+                        onClick = {
+
+                            showPageMenu = false
+
+                            onSelectPage(index)
+                        },
+                    )
+                }
+            }
         }
 
-        Text(
-            text = if (state.pageCount > 0) {
-                "${state.currentPageIndex + 1} / ${state.pageCount}"
-            } else {
-                "0 / 0"
-            },
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Spacer(
+            modifier = Modifier.weight(1f),
         )
 
-        IconButton(
-            enabled = state.hasNextPage,
-            onClick = onNextPage,
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = "下一页",
-            )
-        }
-    }
-}
+        // MARK: Questions
 
-@Composable
-private fun SlideInteractionBar(
-    canAsk: Boolean,
-    isOwner: Boolean,
-    onOpenQuestions: () -> Unit,
-) {
-    /*
-     * 普通用户：
-     * canAsk=true 时显示“提问”。
-     *
-     * Owner / Presenter：
-     * 即使 canAsk=false，也必须能进入现场问题面板。
-     */
-    if (!canAsk && !isOwner) {
-        return
-    }
+        /*
+         * 普通用户需要 canAsk 权限。
+         *
+         * Owner / Presenter 即使 canAsk=false，
+         * 也可以进入现场问题面板。
+         */
+        if (canAsk || isOwner) {
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        SlideInteractionAction(
-            text = if (isOwner) {
-                "现场提问"
-            } else {
-                "提问"
-            },
+            IconButton(
+                enabled =
+                    pageCount > 0 &&
+                            interactionEnabled,
 
-            icon = {
+                onClick = onOpenQuestions,
+            ) {
+
                 Icon(
                     imageVector = if (isOwner) {
                         Icons.Outlined.QuestionAnswer
                     } else {
                         Icons.Outlined.ChatBubbleOutline
                     },
-                    contentDescription = null,
-                )
-            },
 
-            modifier = Modifier.weight(1f),
-            onClick = onOpenQuestions,
-        )
-    }
-}
-
-@Composable
-private fun SlideInteractionAction(
-    text: String,
-    icon: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val isDark = LocalTopRoleDarkTheme.current
-    val containerColor = if (isDark) {
-        Color(0xFF242424)
-    } else {
-        MaterialTheme
-            .colorScheme
-            .surfaceContainerLow
-    }
-
-    val contentColor = if (isDark) {
-        Color(0xFFF2F2F2)
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-
-    Card(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-        ),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = 14.dp,
-                    vertical = 12.dp,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-
-            CompositionLocalProvider(
-                LocalContentColor provides contentColor,
-            ) {
-                icon()
-
-                Text(
-                    text = text,
-                    modifier = Modifier.padding(start = 8.dp),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = contentColor,
+                    contentDescription = if (isOwner) {
+                        "现场提问"
+                    } else {
+                        "在线提问"
+                    },
                 )
             }
+        }
+
+        // MARK: Landscape
+
+        IconButton(
+            enabled = pageCount > 0,
+
+            onClick = onOpenLandscape,
+        ) {
+
+            Icon(
+                imageVector = Icons.Outlined.Fullscreen,
+
+                contentDescription = "横屏阅读",
+            )
         }
     }
 }
 
+
+// MARK: - Loading
+
 @Composable
 private fun SlideDetailLoading() {
+
     Box(
         modifier = Modifier.fillMaxSize(),
+
         contentAlignment = Alignment.Center,
     ) {
+
         CircularProgressIndicator()
     }
 }
 
+
+// MARK: - Unavailable
+
 @Composable
 private fun SlideDetailUnavailable() {
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(24.dp),
+
         contentAlignment = Alignment.Center,
     ) {
+
         Text(
             text = "演示暂不可查看",
+
             textAlign = TextAlign.Center,
+
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
+
+
+// MARK: - Error
 
 @Composable
 private fun SlideDetailError(
     message: String,
     onRetry: () -> Unit,
 ) {
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(24.dp),
+
         horizontalAlignment = Alignment.CenterHorizontally,
+
         verticalArrangement = Arrangement.Center,
     ) {
+
         Text(
             text = "演示加载失败",
+
             style = MaterialTheme.typography.titleMedium,
         )
 
         Text(
             text = message,
-            modifier = Modifier.padding(
-                top = 8.dp,
-            ),
+
+            modifier = Modifier.padding(top = 8.dp),
+
             style = MaterialTheme.typography.bodyMedium,
+
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+
             textAlign = TextAlign.Center,
         )
 
         Text(
             text = "点击重试",
+
             modifier = Modifier
-                .padding(top = 16.dp )
-                .clickable(onClick = onRetry ),
+                .padding(top = 16.dp)
+                .clickable(onClick = onRetry),
+
             style = MaterialTheme.typography.labelLarge,
+
             color = MaterialTheme.colorScheme.primary,
         )
     }

@@ -88,7 +88,6 @@ fun AppRoot(
         mutableStateOf(false)
     }
 
-
     // MARK: - Preferences
 
     val appearance by appPreferencesViewModel
@@ -97,6 +96,10 @@ fun AppRoot(
 
     val weekStart by appPreferencesViewModel
         .weekStart
+        .collectAsStateWithLifecycle()
+
+    val docReadingPreset by appPreferencesViewModel
+        .docReadingPreset
         .collectAsStateWithLifecycle()
 
     val hasAcceptedAuthAgreement by appPreferencesViewModel
@@ -721,12 +724,16 @@ fun AppRoot(
 
                 weekStart = weekStart,
 
+                docReadingPreset = docReadingPreset,
+
                 onAppearanceChange =
                     appPreferencesViewModel::setAppearance,
 
                 onWeekStartChange =
                     appPreferencesViewModel::setWeekStart,
 
+                onDocReadingPresetChange =
+                    appPreferencesViewModel::setDocReadingPreset,
 
                 // MARK: Authentication Actions
 

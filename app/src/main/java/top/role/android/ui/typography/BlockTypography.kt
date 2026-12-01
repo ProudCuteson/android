@@ -63,14 +63,23 @@ object BlockTypography {
     )
 
     // --------------------------------------------------
-    // Doc
-    // 后续核实现有 Renderer 后补充
+    // Doc Table Cell
+    // 独立于 Doc 阅读模式
+    // 单位：sp
     // --------------------------------------------------
 
-    // --------------------------------------------------
-    // Doc Table Cell
-    // 后续核实现有 Renderer 后补充
-    // --------------------------------------------------
+    private val docTableCellStyles = mapOf(
+        "title" to BlockTypographyStyle(15.0, 22.0 / 15.0),
+
+        "h1" to BlockTypographyStyle(15.0, 22.0 / 15.0),
+        "h2" to BlockTypographyStyle(14.0, 21.0 / 14.0),
+        "h3" to BlockTypographyStyle(14.0, 21.0 / 14.0),
+
+        "paragraph" to BlockTypographyStyle(13.0, 20.0 / 13.0),
+
+        "small" to BlockTypographyStyle(12.0, 18.0 / 12.0),
+        "caption" to BlockTypographyStyle(12.0, 18.0 / 12.0),
+    )
 
     // --------------------------------------------------
     // Slide
@@ -108,10 +117,12 @@ object BlockTypography {
             BlockTypographyProfile.Note ->
                 noteStyles
 
+            BlockTypographyProfile.DocTableCell ->
+                docTableCellStyles
+
             BlockTypographyProfile.Slide ->
                 slideStyles
 
-            // 暂未建立独立标准，不应提前接入。
             else -> error(
                 "Typography profile not configured: $profile"
             )

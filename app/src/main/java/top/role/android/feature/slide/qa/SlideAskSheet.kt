@@ -38,8 +38,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import top.role.android.core.model.slide.MobileSlideQuestionItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.FlowRow
 import java.util.Locale
+
+import top.role.android.core.model.slide.MobileSlideQuestionItem
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,6 +62,9 @@ fun SlideAskSheet(
     questionActionId: String?,
     questionActionError: String?,
 
+    candidatePageIndices: List<Int>,
+    onSelectPage: (Int) -> Unit,
+
     onDismiss: () -> Unit,
     onRefresh: () -> Unit,
     onSubmit: (String) -> Unit,
@@ -70,13 +76,11 @@ fun SlideAskSheet(
         mutableStateOf("")
     }
 
-    val trimmedText =
-        text.trim()
+    val trimmedText = text.trim()
 
-    val canSubmit =
-        !submitting &&
-                trimmedText.isNotEmpty() &&
-                trimmedText.length <= 500
+    val canSubmit = !submitting &&
+        trimmedText.isNotEmpty() &&
+        trimmedText.length <= 500
 
     /*
      * 首次打开，以及当前 page 变化时，
@@ -90,9 +94,7 @@ fun SlideAskSheet(
 
     ModalBottomSheet(
         onDismissRequest = {
-            if (!submitting) {
-                onDismiss()
-            }
+            if (!submitting) { onDismiss() }
         },
     ) {
         Column(
@@ -104,24 +106,25 @@ fun SlideAskSheet(
                     ),
         ) {
             SlideAskSheetHeader(
-                slideTitle =
-                    slideTitle,
-
-                pageIndex =
-                    pageIndex,
-
-                pageCount =
-                    pageCount,
-
-                isOwner =
-                    isOwner,
-
-                questionsLoading =
-                    questionsLoading,
-
-                onRefresh =
-                    onRefresh,
+                slideTitle = slideTitle,
+                pageIndex = pageIndex,
+                pageCount = pageCount,
+                isOwner = isOwner,
+                questionsLoading = questionsLoading,
+                onRefresh = onRefresh,
             )
+
+            // MARK: Page Selector
+
+            if (candidatePageIndices.size > 1) {
+
+                SlideQuestionPageSelector(
+                    pageIndex = pageIndex,
+                    candidatePageIndices = candidatePageIndices,
+                    enabled = !submitting && questionActionId == null,
+                    onSelectPage = onSelectPage,
+                )
+            }
 
             HorizontalDivider()
 
@@ -1093,5 +1096,43 @@ private fun questionRelativeTime(
 
         else ->
             ""
+    }
+}
+
+// MARK: - Question Page Selector
+
+@Composable
+private fun SlideQuestionPageSelector(
+    pageIndex: Int,
+    candidatePageIndices: List<Int>,
+    enabled: Boolean,
+    onSelectPage: (Int) -> Unit,
+) {
+
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = 16.dp,
+                vertical = 4.dp,
+            ),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        candidatePageIndices.forEach { index ->
+
+            FilterChip(
+                selected = index == pageIndex,
+                enabled = enabled,
+                onClick = {
+                    if (index != pageIndex) {
+                        onSelectPage(index)
+                    }
+                },
+                label = {
+                    Text("${index + 1}")
+                },
+            )
+        }
     }
 }

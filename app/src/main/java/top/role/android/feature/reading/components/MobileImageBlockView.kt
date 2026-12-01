@@ -18,13 +18,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.dp
 
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
+import top.role.android.core.ui.imageviewer.ImageViewerDialog
 import top.role.android.core.model.content.MobileImageBlock
 import top.role.android.core.model.content.MobileImageFigureBlock
+
+import top.role.android.ui.typography.DocReaderStyle
+import top.role.android.ui.typography.LocalDocReadingTypography
+
 
 /**
  * 普通图片 Block。
@@ -34,6 +43,7 @@ fun MobileImageBlockView(
     block: MobileImageBlock,
     modifier: Modifier = Modifier,
 ) {
+
     MobileReadingImage(
         src = block.src,
         alt = block.alt,
@@ -42,27 +52,28 @@ fun MobileImageBlockView(
     )
 }
 
-/**
- * 带布局、裁剪及图注的图片 Block。
- */
+// MARK: - Image Figure
+
 @Composable
 fun MobileImageFigureBlockView(
     block: MobileImageFigureBlock,
     modifier: Modifier = Modifier,
 ) {
-    val ratio = resolveFigureImageRatio(block)
 
-    val isCropped =
-        block.cropMode == "16:9" ||
-                block.cropMode == "4:3"
+    val typography = LocalDocReadingTypography.current
+    val ratio = resolveFigureImageRatio(block)
+    val isCropped = block.cropMode == "16:9" || block.cropMode == "4:3"
 
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment =
             resolveImageHorizontalAlignment(
-                block.align
+                block.align,
             ),
     ) {
+
+        // Image
+
         MobileReadingImage(
             src = block.image.src,
             alt = block.image.alt,
@@ -71,33 +82,43 @@ fun MobileImageFigureBlockView(
             cropFocus = block.cropFocus,
         )
 
+        // Caption
+
         block.caption?.let { caption ->
 
             if (caption.inlines.isNotEmpty()) {
+
                 MobileInlineText(
                     inlines = caption.inlines,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
-                            top = 8.dp,
-                            start = 4.dp,
-                            end = 4.dp,
+                            top = DocReaderStyle.imageCaptionSpacing,
+                            start = DocReaderStyle.imageCaptionHorizontalPadding,
+                            end = DocReaderStyle.imageCaptionHorizontalPadding,
                         ),
-                    baseStyle = readingCaptionStyle(),
-                    textAlign =
-                        resolveMobileTextAlign(
-                            caption.align
-                        ),
+
+                    baseStyle = typography.caption,
+
+                    textAlign = resolveMobileTextAlign(
+                        caption.align,
+                    ),
+
+                    fontScale = typography.fontScale,
                 )
             }
         }
     }
 }
 
+// MARK: - Reading Image
 /**
- * 公共阅读图片组件。
+ * Doc 阅读图片组件。
  *
  * 普通 Image 和 ImageFigure 共用。
+ *
+ * 保留内容指定的比例、裁剪及布局，
+ * 点击后通过公共 ImageViewerDialog 浏览原图。
  */
 @Composable
 private fun MobileReadingImage(
@@ -108,113 +129,162 @@ private fun MobileReadingImage(
     crop: Boolean = false,
     cropFocus: String? = null,
 ) {
-    val validRatio =
-        ratio
-            ?.takeIf {
-                it.isFinite() && it > 0
-            }
-            ?.toFloat()
-            ?.takeIf {
-                it.isFinite() && it > 0f
-            }
 
-    val imageModifier =
-        modifier
-            .fillMaxWidth()
-            .then(
-                if (validRatio != null) {
-                    Modifier.aspectRatio(validRatio)
-                } else {
-                    Modifier
-                }
+    // MARK: - Preview State
+
+    var previewing by remember(src) {
+        mutableStateOf(false)
+    }
+
+    // MARK: - Image Ratio
+
+    val validRatio = ratio
+        ?.takeIf {
+            it.isFinite() && it > 0
+        }
+        ?.toFloat()
+        ?.takeIf {
+            it.isFinite() && it > 0f
+        }
+
+    val imageModifier = modifier
+        .fillMaxWidth()
+        .then(
+            if (validRatio != null) {
+
+                Modifier.aspectRatio(validRatio)
+
+            } else {
+
+                Modifier
+            }
+        )
+        .clip(
+            RoundedCornerShape(
+                DocReaderStyle.imageCornerRadius,
             )
-            .clip(
-                RoundedCornerShape(12.dp)
-            )
+        )
+
+    // MARK: - Invalid Source
 
     if (src.isBlank()) {
+
         ImageErrorPlaceholder(
             modifier = imageModifier,
         )
+
         return
     }
+
+    // MARK: - Reading Image
 
     SubcomposeAsyncImage(
         model = src,
 
-        contentDescription =
-            alt?.takeIf { it.isNotBlank() },
+        contentDescription = alt?.takeIf {
+            it.isNotBlank()
+        },
 
         modifier = imageModifier,
 
-        contentScale =
-            when {
-                crop ->
-                    ContentScale.Crop
+        contentScale = when {
 
-                validRatio != null ->
-                    ContentScale.Fit
+            crop ->
+                ContentScale.Crop
 
-                else ->
-                    ContentScale.FillWidth
-            },
+            validRatio != null ->
+                ContentScale.Fit
 
-        alignment =
-            if (crop) {
-                resolveImageCropAlignment(
-                    cropFocus
-                )
-            } else {
-                Alignment.Center
-            },
+            else ->
+                ContentScale.FillWidth
+        },
+
+        alignment = if (crop) {
+
+            resolveImageCropAlignment(
+                cropFocus,
+            )
+
+        } else {
+
+            Alignment.Center
+        },
 
         loading = {
+
             ImageLoadingPlaceholder(
                 modifier =
                     if (validRatio != null) {
+
                         Modifier.fillMaxSize()
+
                     } else {
+
                         Modifier.heightIn(
-                            min = 120.dp
+                            min = DocReaderStyle
+                                .imagePlaceholderFallbackHeight,
                         )
-                    }
+                    },
             )
         },
 
         error = {
+
             ImageErrorPlaceholder(
                 modifier =
                     if (validRatio != null) {
+
                         Modifier.fillMaxSize()
+
                     } else {
+
                         Modifier.heightIn(
-                            min = 120.dp
+                            min = DocReaderStyle
+                                .imagePlaceholderFallbackHeight,
                         )
-                    }
+                    },
             )
         },
 
         success = {
-            SubcomposeAsyncImageContent()
+
+            SubcomposeAsyncImageContent(
+                modifier = Modifier.clickable(
+                    onClickLabel = "查看图片",
+                ) {
+                    previewing = true
+                },
+            )
         },
     )
+
+    // MARK: - Image Viewer
+
+    if (previewing) {
+
+        ImageViewerDialog(
+            imageUrl = src,
+
+            onDismiss = {
+                previewing = false
+            },
+        )
+    }
 }
 
-/**
- * ImageFigure 的宽高比。
- *
- * 显式裁剪比例优先，其次是作者指定的尺寸，
- * 最后使用图片本身的比例。
- */
+// MARK: - Image Ratio
+
 private fun resolveFigureImageRatio(
     block: MobileImageFigureBlock,
 ): Double? {
+
     when (block.cropMode) {
         "16:9" -> return 16.0 / 9.0
         "4:3" -> return 4.0 / 3.0
     }
 
     val width = block.size?.width
+
     val height = block.size?.height
 
     if (
@@ -225,11 +295,14 @@ private fun resolveFigureImageRatio(
         width > 0 &&
         height > 0
     ) {
+
         return width / height
     }
 
     return block.image.ratio
 }
+
+// MARK: - Image Alignment
 
 /**
  * 图片容器的水平对齐。
@@ -237,15 +310,22 @@ private fun resolveFigureImageRatio(
 private fun resolveImageHorizontalAlignment(
     align: String?,
 ): Alignment.Horizontal {
+
     return when (align) {
-        "left" -> Alignment.Start
-        "right" -> Alignment.End
+
+        "left" ->
+            Alignment.Start
+
+        "right" ->
+            Alignment.End
 
         "center",
         "wide",
-        "full" -> Alignment.CenterHorizontally
+        "full" ->
+            Alignment.CenterHorizontally
 
-        else -> Alignment.CenterHorizontally
+        else ->
+            Alignment.CenterHorizontally
     }
 }
 
@@ -255,56 +335,83 @@ private fun resolveImageHorizontalAlignment(
 private fun resolveImageCropAlignment(
     focus: String?,
 ): Alignment {
+
     return when (focus) {
-        "top" -> Alignment.TopCenter
-        "bottom" -> Alignment.BottomCenter
-        else -> Alignment.Center
+
+        "top" ->
+            Alignment.TopCenter
+
+        "bottom" ->
+            Alignment.BottomCenter
+
+        else ->
+            Alignment.Center
     }
 }
+
+// MARK: - Loading Placeholder
 
 @Composable
 private fun ImageLoadingPlaceholder(
     modifier: Modifier = Modifier,
 ) {
+
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(
+                min = DocReaderStyle
+                    .imagePlaceholderMinHeight,
+            )
             .background(
                 MaterialTheme.colorScheme
-                    .surfaceContainerLow
+                    .surfaceContainerLow,
             ),
 
         contentAlignment = Alignment.Center,
     ) {
+
         CircularProgressIndicator(
-            modifier = Modifier.size(24.dp),
-            strokeWidth = 2.dp,
+            modifier = Modifier.size(
+                DocReaderStyle.imageLoadingIndicatorSize,
+            ),
+
+            strokeWidth =
+                DocReaderStyle
+                    .imageLoadingIndicatorStrokeWidth,
         )
     }
 }
+
+// MARK: - Error Placeholder
 
 @Composable
 private fun ImageErrorPlaceholder(
     modifier: Modifier = Modifier,
 ) {
+
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(
+                min = DocReaderStyle
+                    .imagePlaceholderMinHeight,
+            )
             .background(
                 MaterialTheme.colorScheme
-                    .surfaceContainerLow
+                    .surfaceContainerLow,
             ),
 
         contentAlignment = Alignment.Center,
     ) {
+
         Text(
             text = "图片暂不可用",
+
             style = MaterialTheme.typography.bodySmall,
-            color =
-                MaterialTheme.colorScheme
-                    .onSurfaceVariant,
+
+            color = MaterialTheme.colorScheme
+                .onSurfaceVariant,
         )
     }
 }

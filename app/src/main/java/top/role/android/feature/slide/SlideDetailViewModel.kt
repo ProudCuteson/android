@@ -112,6 +112,10 @@ class SlideDetailViewModel(
             StateFlow<SlideDetailUiState> =
         _uiState.asStateFlow()
 
+    // MARK: Question Request State
+
+    private var questionsRequestVersion = 0L
+
     init {
         load()
     }
@@ -121,33 +125,19 @@ class SlideDetailViewModel(
     }
 
     fun goToPreviousPage() {
-        val target =
-            _uiState.value
-                .currentPageIndex -
-                    1
-
-        changePage(
-            target
-        )
+        val target = _uiState.value.currentPageIndex - 1
+        changePage(target)
     }
 
     fun goToNextPage() {
-        val target =
-            _uiState.value
-                .currentPageIndex +
-                    1
-
-        changePage(
-            target
-        )
+        val target = _uiState.value.currentPageIndex + 1
+        changePage(target)
     }
 
     fun goToPage(
         index: Int,
     ) {
-        changePage(
-            index
-        )
+        changePage(index)
     }
 
     /**
@@ -160,8 +150,7 @@ class SlideDetailViewModel(
      * - presenter 操作成功后刷新
      */
     fun loadQuestions() {
-        val state =
-            _uiState.value
+        val state = _uiState.value
 
         if (
             state.detail == null ||
@@ -170,106 +159,73 @@ class SlideDetailViewModel(
             return
         }
 
-        val cardIndex =
-            state.currentPageIndex
+        val cardIndex = state.currentPageIndex
+        val requestVersion = ++questionsRequestVersion
 
         viewModelScope.launch {
 
-            _uiState.update {
-                it.copy(
-                    questionsLoading =
-                        true,
+            if (requestVersion != questionsRequestVersion) {
+                return@launch
+            }
 
-                    questionsError =
-                        null,
+            _uiState.update { it.copy(
+                    questionsLoading = true,
+                    questionsError = null,
                 )
             }
 
-            repository
-                .loadQuestions(
-                    slideId =
-                        slideId,
+            repository.loadQuestions(
+                slideId = slideId,
+                cardIndex = cardIndex,
+                limit = 20,
+            )
+            .onSuccess { response ->
 
-                    cardIndex =
-                        cardIndex,
-
-                    limit =
-                        20,
-                )
-                .onSuccess { response ->
-
-                    /*
-                     * 页面可能已经切换。
-                     *
-                     * 旧页面的请求回来以后，
-                     * 不应该覆盖新页面的问题。
-                     */
-                    if (
-                        _uiState.value
-                            .currentPageIndex !=
-                        cardIndex
-                    ) {
-                        return@onSuccess
-                    }
-
-                    if (response.ok) {
-                        _uiState.update {
-                            it.copy(
-                                questionsLoading =
-                                    false,
-
-                                questions =
-                                    response.data
-                                        ?: emptyList(),
-
-                                questionsError =
-                                    null,
-                            )
-                        }
-                    } else {
-                        _uiState.update {
-                            it.copy(
-                                questionsLoading =
-                                    false,
-
-                                questions =
-                                    emptyList(),
-
-                                questionsError =
-                                    response.message
-                                        ?: questionFallbackMessage(
-                                            response.code
-                                        ),
-                            )
-                        }
-                    }
+                if (
+                    requestVersion != questionsRequestVersion ||
+                    _uiState.value.currentPageIndex != cardIndex
+                ) {
+                    return@onSuccess
                 }
-                .onFailure { error ->
 
-                    error.printStackTrace()
-
-                    if (
-                        _uiState.value
-                            .currentPageIndex !=
-                        cardIndex
-                    ) {
-                        return@onFailure
-                    }
-
+                if (response.ok) {
                     _uiState.update {
                         it.copy(
-                            questionsLoading =
-                                false,
-
-                            questions =
-                                emptyList(),
-
-                            questionsError =
-                                error.message
-                                    ?: "问题加载失败",
+                            questionsLoading = false,
+                            questions = response.data ?: emptyList(),
+                            questionsError = null,
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            questionsLoading = false,
+                            questions = emptyList(),
+                            questionsError = response.message
+                                ?: questionFallbackMessage( response.code),
                         )
                     }
                 }
+            }
+            .onFailure { error ->
+
+                error.printStackTrace()
+
+                if (
+                    requestVersion != questionsRequestVersion ||
+                    _uiState.value.currentPageIndex != cardIndex
+                ) {
+                    return@onFailure
+                }
+
+                _uiState.update {
+                    it.copy(
+                        questionsLoading = false,
+                        questions = emptyList(),
+                        questionsError = "问题加载失败",
+                    )
+                }
+            }
         }
     }
 
@@ -575,166 +531,96 @@ class SlideDetailViewModel(
     private fun changePage(
         index: Int,
     ) {
-        val state =
-            _uiState.value
-
+        val state = _uiState.value
         if (
             index < 0 ||
-            index >=
-            state.pageCount ||
-            index ==
-            state.currentPageIndex
+            index >= state.pageCount ||
+            index == state.currentPageIndex ||
+            state.submittingQuestion ||
+            state.questionActionId != null
         ) {
             return
         }
 
+        // 使上一页尚未返回的问题请求失效。
+        questionsRequestVersion++
+
         _uiState.update {
             it.copy(
-                currentPageIndex =
-                    index,
-
-                /*
-                 * Questions 是 page-scoped。
-                 *
-                 * 切页以后不能继续显示上一页的问题。
-                 */
-                questions =
-                    emptyList(),
-
-                questionsLoading =
-                    false,
-
-                questionsError =
-                    null,
-
-                questionSubmitError =
-                    null,
-
-                questionActionId =
-                    null,
-
-                questionActionError =
-                    null,
+                currentPageIndex = index,
+                questions = emptyList(),
+                questionsLoading = false,
+                questionsError = null,
+                questionSubmitError = null,
+                questionActionId = null,
+                questionActionError = null,
             )
         }
     }
 
     private fun load() {
-        viewModelScope.launch {
+        questionsRequestVersion++
 
+        viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    isLoading =
-                        true,
-
-                    detail =
-                        null,
-
-                    currentPageIndex =
-                        0,
-
-                    isUnavailable =
-                        false,
-
-                    errorMessage =
-                        null,
-
-                    questionsLoading =
-                        false,
-
-                    questions =
-                        emptyList(),
-
-                    questionsError =
-                        null,
-
-                    submittingQuestion =
-                        false,
-
-                    questionSubmitError =
-                        null,
-
-                    questionActionId =
-                        null,
-
-                    questionActionError =
-                        null,
+                    isLoading = true,
+                    detail = null,
+                    currentPageIndex = 0,
+                    isUnavailable = false,
+                    errorMessage = null,
+                    questionsLoading = false,
+                    questions = emptyList(),
+                    questionsError = null,
+                    submittingQuestion = false,
+                    questionSubmitError = null,
+                    questionActionId = null,
+                    questionActionError = null,
                 )
             }
 
-            repository
-                .loadDetail(
-                    slideId =
-                        slideId,
-                )
-                .onSuccess { result ->
-
-                    if (result == null) {
-                        _uiState.update {
-                            it.copy(
-                                isLoading =
-                                    false,
-
-                                detail =
-                                    null,
-
-                                currentPageIndex =
-                                    0,
-
-                                isUnavailable =
-                                    true,
-
-                                errorMessage =
-                                    null,
-                            )
-                        }
-
-                        return@onSuccess
-                    }
-
+            repository.loadDetail(
+                slideId = slideId,
+            )
+            .onSuccess { result ->
+                if (result == null) {
                     _uiState.update {
                         it.copy(
-                            isLoading =
-                                false,
-
-                            detail =
-                                result,
-
-                            currentPageIndex =
-                                0,
-
-                            isUnavailable =
-                                false,
-
-                            errorMessage =
-                                null,
+                            isLoading = false,
+                            detail = null,
+                            currentPageIndex = 0,
+                            isUnavailable = true,
+                            errorMessage = null,
                         )
                     }
+
+                    return@onSuccess
                 }
-                .onFailure { error ->
 
-                    error.printStackTrace()
-
-                    _uiState.update {
-                        it.copy(
-                            isLoading =
-                                false,
-
-                            detail =
-                                null,
-
-                            currentPageIndex =
-                                0,
-
-                            isUnavailable =
-                                false,
-
-                            errorMessage =
-                                error.message
-                                    ?: "演示加载失败",
-                        )
-                    }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        detail = result,
+                        currentPageIndex = 0,
+                        isUnavailable = false,
+                        errorMessage = null,
+                    )
                 }
+            }
+            .onFailure { error ->
+
+                error.printStackTrace()
+
+                _uiState.update {
+                    it.copy(
+                        isLoading =  false,
+                        detail = null,
+                        currentPageIndex = 0,
+                        isUnavailable = false,
+                        errorMessage = "演示加载失败",
+                    )
+                }
+            }
         }
     }
 

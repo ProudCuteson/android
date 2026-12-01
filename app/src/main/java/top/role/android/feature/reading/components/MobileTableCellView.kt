@@ -1,6 +1,7 @@
 package top.role.android.feature.reading.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,53 +16,121 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 
 import top.role.android.core.model.content.MobileTableCell
 import top.role.android.core.model.content.MobileTableLine
 
+import top.role.android.ui.typography.BlockTypography
+import top.role.android.ui.typography.BlockTypographyProfile
+import top.role.android.ui.typography.DocReaderStyle
+
+// MARK: - Table Cell
+
+/**
+ * Doc 表格单元格。
+ *
+ * 使用独立的 BlockTypographyProfile.DocTableCell。
+ * 不参与 Doc 阅读模式缩放。
+ */
 @Composable
 internal fun MobileTableCellView(
     cell: MobileTableCell?,
     isHeader: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val background =
-        if (isHeader) {
-            MaterialTheme.colorScheme
-                .surfaceContainerLow
+
+    val background = if (isHeader) {
+
+        MaterialTheme.colorScheme.surfaceContainerLow
+
+    } else {
+
+        MaterialTheme.colorScheme.surfaceContainerLowest
+    }
+
+    val typography = BlockTypography.resolve(
+        profile = BlockTypographyProfile.DocTableCell,
+        variant = "paragraph",
+    )
+
+    val baseStyle = MaterialTheme.typography.bodySmall.copy(
+
+        fontSize = typography.fontSize.sp,
+
+        lineHeight = typography.lineHeight.sp,
+
+        color = MaterialTheme.colorScheme.onSurface,
+
+        fontWeight = if (isHeader) {
+
+            FontWeight.SemiBold
+
         } else {
-            MaterialTheme.colorScheme
-                .surfaceContainerLowest
-        }
 
-    val baseStyle =
-        MaterialTheme.typography.bodySmall.copy(
-            color =
-                MaterialTheme.colorScheme.onSurface,
+            FontWeight.Normal
+        },
+    )
 
-            fontWeight =
-                if (isHeader) {
-                    FontWeight.SemiBold
-                } else {
-                    FontWeight.Normal
-                },
-        )
+    val borderColor = MaterialTheme.colorScheme
+        .outlineVariant
+        .copy(alpha = DocReaderStyle.tableBorderAlpha)
 
-    val verticalAlignment =
-        when (cell?.verticalAlign) {
-            "middle" -> Alignment.CenterStart
-            "bottom" -> Alignment.BottomStart
-            else -> Alignment.TopStart
-        }
+    val verticalAlignment = when (cell?.verticalAlign) {
+
+        "middle" -> Alignment.CenterStart
+
+        "bottom" -> Alignment.BottomStart
+
+        else -> Alignment.TopStart
+    }
 
     Box(
         modifier = modifier
             .background(background)
+            .drawBehind {
+
+                val stroke =
+                    DocReaderStyle.tableBorderWidth.toPx()
+
+                // Right Border
+
+                drawLine(
+                    color = borderColor,
+                    start = Offset(
+                        size.width - stroke / 2,
+                        0f,
+                    ),
+                    end = Offset(
+                        size.width - stroke / 2,
+                        size.height,
+                    ),
+                    strokeWidth = stroke,
+                )
+
+                // Bottom Border
+
+                drawLine(
+                    color = borderColor,
+                    start = Offset(
+                        0f,
+                        size.height - stroke / 2,
+                    ),
+                    end = Offset(
+                        size.width,
+                        size.height - stroke / 2,
+                    ),
+                    strokeWidth = stroke,
+                )
+            }
             .padding(
-                horizontal = 10.dp,
-                vertical = 8.dp,
+                horizontal =
+                    DocReaderStyle.tableCellHorizontalPadding,
+
+                vertical =
+                    DocReaderStyle.tableCellVerticalPadding,
             ),
 
         contentAlignment = verticalAlignment,
@@ -69,6 +138,10 @@ internal fun MobileTableCellView(
 
         Column(
             modifier = Modifier.fillMaxWidth(),
+
+            verticalArrangement = Arrangement.spacedBy(
+                DocReaderStyle.tableCellLineSpacing,
+            ),
         ) {
 
             if (cell == null || cell.lines.isEmpty()) {
@@ -86,8 +159,11 @@ internal fun MobileTableCellView(
 
                         MobileTableLineView(
                             line = line,
+
                             cellAlign = cell.align,
+
                             baseStyle = baseStyle,
+
                             lineIndex = index,
                         )
                     }
@@ -97,6 +173,11 @@ internal fun MobileTableCellView(
     }
 }
 
+// MARK: - Table Line
+
+/**
+ * 单元格内部的一行 BlockContent。
+ */
 @Composable
 private fun MobileTableLineView(
     line: MobileTableLine,
@@ -104,37 +185,47 @@ private fun MobileTableLineView(
     baseStyle: TextStyle,
     lineIndex: Int,
 ) {
-    val style =
-        resolveTableLineStyle(
-            line = line,
-            baseStyle = baseStyle,
-        )
 
-    val textAlign =
-        resolveMobileTextAlign(
-            line.align ?: cellAlign
-        )
+    val style = resolveTableLineStyle(
+        line = line,
+        baseStyle = baseStyle,
+    )
+
+    val textAlign = resolveMobileTextAlign(
+        line.align ?: cellAlign,
+    )
+
+    val isEmpty =
+        line.inlines.isEmpty() ||
+                line.inlines.all { it.text.isEmpty() }
 
     val list = line.list
 
+    // MARK: - Normal Line
+
     if (list == null) {
 
-        if (
-            line.inlines.isEmpty() ||
-            line.inlines.all {
-                it.text.isEmpty()
-            }
-        ) {
+        if (isEmpty) {
+
             Text(
                 text = " ",
+
                 modifier = Modifier.fillMaxWidth(),
+
                 style = style,
+
+                textAlign = textAlign,
             )
+
         } else {
+
             MobileInlineText(
                 inlines = line.inlines,
+
                 modifier = Modifier.fillMaxWidth(),
+
                 baseStyle = style,
+
                 textAlign = textAlign,
             )
         }
@@ -142,51 +233,70 @@ private fun MobileTableLineView(
         return
     }
 
-    /*
-     * 单元格内部的列表。
-     */
-    val indent = (list.indent?.toInt() ?: 0).coerceIn(0, 8)
+    // MARK: - List Line
 
-    val marker =
-        when (list.type) {
+    val visualIndent = (list.indent?.toInt() ?: 0)
+        .coerceIn(
+            0,
+            DocReaderStyle.tableListMaxVisualIndent,
+        )
 
-            "numbered" ->
-                "${list.start?.toInt() ?: (lineIndex + 1)}."
+    val marker = when (list.type) {
 
-            "checkbox" ->
-                if (list.checked == true) {
-                    "☑"
-                } else {
-                    "☐"
-                }
+        "numbered" ->
+            "${list.start?.toInt() ?: (lineIndex + 1)}."
 
-            else -> "•"
+        "checkbox" -> {
+
+            if (list.checked == true) {
+                "☑"
+            } else {
+                "☐"
+            }
         }
+
+        else -> "•"
+    }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                start = (indent * 12).dp
+                start =
+                    DocReaderStyle.tableListIndentWidth *
+                            visualIndent,
             ),
 
         verticalAlignment = Alignment.Top,
     ) {
 
+        // Marker
+
         Text(
             text = marker,
+
             modifier = Modifier
-                .widthIn(min = 18.dp)
-                .padding(end = 4.dp),
+                .widthIn(
+                    min =
+                        DocReaderStyle.tableListMarkerMinWidth,
+                )
+                .padding(
+                    end =
+                        DocReaderStyle.tableListMarkerSpacing,
+                ),
 
             style = style,
         )
 
-        if (line.inlines.isEmpty()) {
+        // Content
+
+        if (isEmpty) {
 
             Text(
                 text = " ",
+
                 modifier = Modifier.weight(1f),
+
                 style = style,
             )
 
@@ -194,44 +304,59 @@ private fun MobileTableLineView(
 
             MobileInlineText(
                 inlines = line.inlines,
+
                 modifier = Modifier.weight(1f),
+
                 baseStyle = style,
+
                 textAlign = textAlign,
             )
         }
     }
 }
 
+// MARK: - Line Typography
+
+/**
+ * 根据 BlockContent variant 获取单元格文字样式。
+ *
+ * 字号及行高由 BlockTypography 统一管理。
+ * 字重继续结合 variant 与表头样式决定。
+ */
 private fun resolveTableLineStyle(
     line: MobileTableLine,
     baseStyle: TextStyle,
 ): TextStyle {
 
-    val variantStyle =
-        when (line.variant) {
+    val variant = line.variant
+        ?.trim()
+        ?.lowercase()
 
-            "title",
-            "h1" -> baseStyle.copy(
-                fontSize = 15.sp,
-                lineHeight = 22.sp,
-                fontWeight = FontWeight.Bold,
-            )
+    val typography = BlockTypography.resolve(
+        profile = BlockTypographyProfile.DocTableCell,
+        variant = variant,
+    )
 
-            "h2",
-            "h3" -> baseStyle.copy(
-                fontSize = 14.sp,
-                lineHeight = 21.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
+    val fontWeight = when (variant) {
 
-            "small",
-            "caption" -> baseStyle.copy(
-                fontSize = 11.sp,
-                lineHeight = 17.sp,
-            )
+        "title",
+        "h1" ->
+            FontWeight.Bold
 
-            else -> baseStyle
-        }
+        "h2",
+        "h3" ->
+            FontWeight.SemiBold
 
-    return variantStyle
+        else ->
+            baseStyle.fontWeight
+    }
+
+    return baseStyle.copy(
+
+        fontSize = typography.fontSize.sp,
+
+        lineHeight = typography.lineHeight.sp,
+
+        fontWeight = fontWeight,
+    )
 }

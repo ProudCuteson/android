@@ -6,533 +6,276 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.InsertChart
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+
 import top.role.android.core.model.chart.MobileChartRuntime
 import top.role.android.core.model.chart.MobileChartType
-import kotlin.math.max
-
-@Immutable
-data class MobileChartDisplay(
-
-    /**
-     * 是否显示图表标题。
-     */
-    val showTitle: Boolean = true,
-
-    /**
-     * 是否显示 description。
-     */
-    val showDescription: Boolean = true,
-
-    /**
-     * 是否允许显示 legend。
-     *
-     * 最终仍会受 runtime options.legend.enabled 影响。
-     */
-    val showLegend: Boolean = true,
-
-    /**
-     * Slide 一般 true。
-     * Doc 一般 false。
-     */
-    val compact: Boolean = false,
-
-    /**
-     * Slide 使用 canvas scale。
-     *
-     * Doc 等普通流式布局可以保持 1。
-     */
-    val scale: Double = 1.0,
-
-    /**
-     * card / panel / transparent。
-     *
-     * Slide 可以由 element.backgroundMode 映射进来。
-     */
-    val backgroundMode: String? = null,
-)
+import top.role.android.ui.chart.render.CartesianChart
+import top.role.android.ui.chart.render.PieChart
+import top.role.android.ui.chart.render.ScatterChart
+import top.role.android.ui.chart.render.RadialChart
+import top.role.android.ui.chart.render.RadarChart
 
 @Composable
 fun MobileChart(
+
     chart: MobileChartRuntime,
+
     modifier: Modifier = Modifier,
+
     display: MobileChartDisplay =
-        MobileChartDisplay(),
-) {
-    val density =
-        LocalDensity.current
+        MobileChartDisplay.document,
 
-    val scale =
-        display.scale
-            .coerceAtLeast(
-                0.01
+    ) {
+
+    // MARK: - Theme & Sizing
+
+    val theme = rememberMobileChartTheme()
+
+    val sizing = ChartSizing(
+        density = LocalDensity.current,
+        display = display,
+    )
+
+    // MARK: - Background Mode
+
+    val backgroundMode = display.backgroundMode
+        ?.trim()
+        ?.lowercase()
+
+    val hasContainer =
+        backgroundMode == "card" ||
+                backgroundMode == "panel"
+
+    val backgroundColor = when (backgroundMode) {
+
+        "card" ->
+            theme.background
+
+        "panel" ->
+            theme.panel
+
+        else ->
+            Color.Transparent
+    }
+
+    // MARK: - Container Style
+
+    val containerModifier = if (hasContainer) {
+
+        val padding = sizing.sizeDp(
+            value = ChartStyle.Container.Padding,
+        )
+
+        val cornerRadius = sizing.sizeDp(
+            value = ChartStyle.Container.CornerRadius,
+        )
+
+        val borderWidth = sizing.sizeDp(
+            value = ChartStyle.Container.BorderWidth,
+        )
+
+        val shape = RoundedCornerShape(
+            cornerRadius
+        )
+
+        Modifier
+            .clip(shape)
+            .background(backgroundColor)
+            .border(
+                width = borderWidth,
+                color = theme.border,
+                shape = shape,
             )
+            .padding(padding)
 
-    /*
-     * 与 Slide Text 一样：
-     *
-     * design px
-     *     × scale
-     *     ÷ density
-     *     ÷ fontScale
-     *     = Compose sp
-     */
-    val textScale =
-        scale /
-                density.density.toDouble() /
-                density.fontScale.toDouble()
+    } else {
 
-    val hasCardBackground =
-        display.backgroundMode == "card" ||
-                display.backgroundMode == "panel"
+        Modifier
+    }
 
-    val paddingDp =
-        with(density) {
-            if (hasCardBackground) {
-                max(
-                    4f,
-                    (10.0 * scale)
-                        .toFloat(),
-                ).toDp()
-            } else {
-                0.dp
-            }
-        }
+    val contentSpacing = sizing.sizeDp(
+        value = ChartStyle.Container.Spacing,
+        minimum = ChartStyle.Container.MinimumSpacing,
+    )
 
-    val cornerRadiusDp =
-        with(density) {
-            max(
-                6f,
-                (10.0 * scale)
-                    .toFloat(),
-            ).toDp()
-        }
-
-    val borderWidthDp =
-        with(density) {
-            max(
-                0.5f,
-                scale.toFloat(),
-            ).toDp()
-        }
-
-    val backgroundColor =
-        resolveChartBackground(
-            display.backgroundMode
-        )
-
-    val shape =
-        RoundedCornerShape(
-            cornerRadiusDp
-        )
+    // MARK: - Layout
 
     Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .clip(
-                    shape
-                )
-                .background(
-                    backgroundColor
-                )
-                .let { base ->
-                    if (hasCardBackground) {
-                        base.border(
-                            width =
-                                borderWidthDp,
 
-                            color =
-                                MaterialTheme
-                                    .colorScheme
-                                    .outlineVariant
-                                    .copy(
-                                        alpha = 0.25f
-                                    ),
-
-                            shape =
-                                shape,
-                        )
-                    } else {
-                        base
-                    }
-                }
-                .padding(
-                    paddingDp
-                ),
+        modifier = modifier
+            .fillMaxSize()
+            .then(containerModifier),
 
         verticalArrangement =
-            Arrangement.spacedBy(
-                with(density) {
-                    max(
-                        3f,
-                        (6.0 * scale)
-                            .toFloat(),
-                    ).toDp()
-                }
-            ),
-    ) {
-        if (
-            display.showTitle ||
-            display.showDescription
+            Arrangement.spacedBy(contentSpacing),
+
         ) {
-            MobileChartHeader(
-                chart =
-                    chart,
 
-                display =
-                    display,
+        // MARK: Header
 
-                textScale =
-                    textScale,
-            )
-        }
+        MobileChartHeader(
+            chart = chart,
+            display = display,
+            sizing = sizing,
+            theme = theme,
+        )
+
+        // MARK: Body
 
         Box(
-            modifier =
-                Modifier
-                    .weight(
-                        1f
-                    )
-                    .fillMaxSize(),
+            modifier = Modifier.weight(1f).fillMaxSize(),
         ) {
             MobileChartBody(
-                chart =
-                    chart,
-
-                display =
-                    display,
+                chart = chart,
+                display = display,
             )
         }
     }
 }
+
+// MARK: - Header
 
 @Composable
 private fun MobileChartHeader(
     chart: MobileChartRuntime,
     display: MobileChartDisplay,
-    textScale: Double,
+    sizing: ChartSizing,
+    theme: MobileChartTheme,
 ) {
-    val showTitle =
-        display.showTitle &&
-                chart.title.isNotBlank()
 
-    val description =
-        chart.description
-            ?.trim()
-            ?.takeIf {
-                it.isNotEmpty()
-            }
+    val title = chart.title
+        .trim()
+        .takeIf {
+            display.showTitle &&
+                    it.isNotEmpty()
+        }
 
-    val showDescription =
-        display.showDescription &&
-                description != null
+    val description = chart.description
+        ?.trim()
+        ?.takeIf {
+            display.showDescription &&
+                    it.isNotEmpty()
+        }
 
     if (
-        !showTitle &&
-        !showDescription
+        title == null &&
+        description == null
     ) {
         return
     }
 
+    val titleFontSize = sizing.textSp(
+        value = ChartStyle.Header.TitleFontSize,
+        minimum = ChartStyle.Header.MinimumTitleFontSize,
+    )
+
+    val descriptionFontSize = sizing.textSp(
+        value = ChartStyle.Header.DescriptionFontSize,
+        minimum = ChartStyle.Header.MinimumDescriptionFontSize,
+    )
+
+    val headerSpacing = sizing.sizeDp(
+        value = ChartStyle.Header.Spacing,
+    )
+
     Column(
-        verticalArrangement =
-            Arrangement.spacedBy(
-                1.dp
-            ),
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(headerSpacing),
     ) {
-        if (showTitle) {
+
+        if (title != null) {
+
             Text(
-                text =
-                    chart.title,
-
-                fontSize =
-                    max(
-                        8.0,
-                        15.0 * textScale,
-                    ).sp,
-
-                fontWeight =
-                    FontWeight.SemiBold,
-
-                color =
-                    MaterialTheme
-                        .colorScheme
-                        .onSurface,
-
-                maxLines =
-                    1,
-
-                overflow =
-                    TextOverflow.Ellipsis,
+                text = title,
+                fontSize = titleFontSize,
+                fontWeight = FontWeight.SemiBold,
+                color = theme.label,
+                maxLines = ChartStyle.Header.TitleLineLimit,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
-        if (
-            showDescription
-        ) {
+        if (description != null) {
+
             Text(
-                text =
-                    description,
-
-                fontSize =
-                    max(
-                        7.0,
-                        11.0 * textScale,
-                    ).sp,
-
-                color =
-                    MaterialTheme
-                        .colorScheme
-                        .onSurfaceVariant,
-
-                maxLines =
-                    1,
-
-                overflow =
-                    TextOverflow.Ellipsis,
+                text = description,
+                fontSize = descriptionFontSize,
+                color = theme.secondaryLabel,
+                maxLines = ChartStyle.Header.DescriptionLineLimit,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
+
+// MARK: - Chart Body
 
 @Composable
 private fun MobileChartBody(
     chart: MobileChartRuntime,
     display: MobileChartDisplay,
 ) {
-    when (
-        chart.chartType
-    ) {
-        MobileChartType.Bar -> {
+
+    when (chart.chartType) {
+
+        MobileChartType.Bar,
+        MobileChartType.Line,
+        MobileChartType.Area,
+        MobileChartType.Composed -> {
+
             CartesianChart(
-                chart =
-                    chart,
-
-                type =
-                    CartesianChartType.Bar,
-
-                modifier =
-                    Modifier.fillMaxSize(),
-
-                display =
-                    display,
+                chart = chart,
+                modifier = Modifier.fillMaxSize(),
+                display = display,
             )
-        }
 
-        MobileChartType.Line -> {
-            CartesianChart(
-                chart =
-                    chart,
-
-                type =
-                    CartesianChartType.Line,
-
-                modifier =
-                    Modifier.fillMaxSize(),
-
-                display =
-                    display,
-            )
-        }
-
-        MobileChartType.Area -> {
-            CartesianChart(
-                chart =
-                    chart,
-
-                type =
-                    CartesianChartType.Area,
-
-                modifier =
-                    Modifier.fillMaxSize(),
-
-                display =
-                    display,
-            )
         }
 
         MobileChartType.Scatter -> {
+
             ScatterChart(
-                chart =
-                    chart,
-
-                modifier =
-                    Modifier.fillMaxSize(),
-
-                display =
-                    display,
+                chart = chart,
+                modifier = Modifier.fillMaxSize(),
+                display = display,
             )
         }
 
         MobileChartType.Pie -> {
+
             PieChart(
-                chart =
-                    chart,
-
-                modifier =
-                    Modifier.fillMaxSize(),
-
-                display =
-                    display,
+                chart = chart,
+                modifier = Modifier.fillMaxSize(),
+                display = display,
             )
         }
 
         MobileChartType.Radar -> {
+
             RadarChart(
-                chart =
-                    chart,
-
-                modifier =
-                    Modifier.fillMaxSize(),
-
-                display =
-                    display,
+                chart = chart,
+                modifier = Modifier.fillMaxSize(),
+                display = display,
             )
         }
 
         MobileChartType.Radial -> {
+
             RadialChart(
-                chart =
-                    chart,
-
-                modifier =
-                    Modifier.fillMaxSize(),
-
-                display =
-                    display,
+                chart = chart,
+                modifier = Modifier.fillMaxSize(),
+                display = display,
             )
         }
-
-        MobileChartType.Composed -> {
-            CartesianChart(
-                chart =
-                    chart,
-
-                type =
-                    CartesianChartType.Composed,
-
-                modifier =
-                    Modifier.fillMaxSize(),
-
-                display =
-                    display,
-            )
-        }
-    }
-}
-
-@Composable
-internal fun UnsupportedChartContent(
-    title: String,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .background(
-                    MaterialTheme
-                        .colorScheme
-                        .surfaceVariant
-                        .copy(
-                            alpha = 0.65f
-                        )
-                ),
-
-        contentAlignment =
-            Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment =
-                Alignment.CenterHorizontally,
-
-            verticalArrangement =
-                Arrangement.spacedBy(
-                    4.dp
-                ),
-        ) {
-            Icon(
-                imageVector =
-                    Icons.Outlined.InsertChart,
-
-                contentDescription =
-                    null,
-
-                tint =
-                    MaterialTheme
-                        .colorScheme
-                        .onSurfaceVariant,
-            )
-
-            Text(
-                text =
-                    title,
-
-                style =
-                    MaterialTheme
-                        .typography
-                        .labelSmall,
-
-                color =
-                    MaterialTheme
-                        .colorScheme
-                        .onSurfaceVariant,
-
-                textAlign =
-                    TextAlign.Center,
-
-                maxLines =
-                    2,
-            )
-        }
-    }
-}
-
-@Composable
-private fun resolveChartBackground(
-    backgroundMode: String?,
-): Color {
-    return when (
-        backgroundMode
-            ?.trim()
-            ?.lowercase()
-    ) {
-        "card" ->
-            MaterialTheme
-                .colorScheme
-                .background
-                .copy(
-                    alpha = 0.96f
-                )
-
-        "panel" ->
-            MaterialTheme
-                .colorScheme
-                .surfaceVariant
-                .copy(
-                    alpha = 0.96f
-                )
-
-        else ->
-            Color.Transparent
     }
 }

@@ -70,7 +70,6 @@ fun TopRoleTheme(
         else -> { LightColorScheme }
     }
 
-
     androidx.compose.runtime.CompositionLocalProvider(
         LocalTopRoleDarkTheme provides darkTheme,
     ) {

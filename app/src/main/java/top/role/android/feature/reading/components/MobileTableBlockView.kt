@@ -9,15 +9,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 
 import top.role.android.core.model.content.MobileTableBlock
+import top.role.android.ui.typography.DocReaderStyle
 
 @Composable
 fun MobileTableBlockView(
     block: MobileTableBlock,
     modifier: Modifier = Modifier,
 ) {
+    val borderColor = MaterialTheme.colorScheme
+        .outlineVariant
+        .copy(alpha = DocReaderStyle.tableBorderAlpha)
+
     if (
         block.rows <= 0 ||
         block.cols <= 0
@@ -41,7 +48,7 @@ fun MobileTableBlockView(
             if (maxWidth.value.isFinite()) {
                 maxWidth
             } else {
-                320.dp
+                DocReaderStyle.tableFallbackViewportWidth
             }
 
         val columnWidths =
@@ -64,6 +71,27 @@ fun MobileTableBlockView(
                 cells = cells,
                 columnWidths = columnWidths,
                 rowHeights = rowHeights,
+                modifier = Modifier.drawWithContent {
+
+                    drawContent()
+
+                    val stroke =
+                        DocReaderStyle.tableBorderWidth.toPx()
+
+                    drawLine(
+                        color = borderColor,
+                        start = Offset(0f, stroke / 2),
+                        end = Offset(size.width, stroke / 2),
+                        strokeWidth = stroke,
+                    )
+
+                    drawLine(
+                        color = borderColor,
+                        start = Offset(stroke / 2, 0f),
+                        end = Offset(stroke / 2, size.height),
+                        strokeWidth = stroke,
+                    )
+                },
             ) {
 
                 cells.forEach { placed ->

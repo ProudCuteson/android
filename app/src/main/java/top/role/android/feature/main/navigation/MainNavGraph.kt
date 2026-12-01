@@ -10,6 +10,7 @@ import top.role.android.app.navigation.MainDestination
 import top.role.android.core.preferences.AppAppearance
 import top.role.android.core.preferences.WeekStart
 import top.role.android.app.navigation.InAppBrowserRoute
+import top.role.android.core.preferences.DocReadingPreset
 import top.role.android.feature.browse.pdf.PdfDocumentLoader
 
 @Composable
@@ -20,8 +21,10 @@ fun MainNavGraph(
     pdfDocumentLoader: PdfDocumentLoader,
     appearance: AppAppearance,
     weekStart: WeekStart,
+    docReadingPreset: DocReadingPreset,
     onAppearanceChange: (AppAppearance) -> Unit,
     onWeekStartChange: (WeekStart) -> Unit,
+    onDocReadingPresetChange: (DocReadingPreset) -> Unit,
     onLogin: () -> Unit,
     onRetryAuth: () -> Unit,
     onRestoreAuth: suspend () -> Boolean,
@@ -42,6 +45,7 @@ fun MainNavGraph(
         discoverNavGraph(
             navController = navController,
             dependencies =  dependencies,
+            docReadingPreset = docReadingPreset,
             onLogin = onLogin,
             onRetryAuth = onRetryAuth,
             onReSignIn = onReSignIn,
@@ -86,9 +90,11 @@ fun MainNavGraph(
         settingsNavGraph(
             appearance = appearance,
             weekStart = weekStart,
+            docReadingPreset = docReadingPreset,
             onAppearanceChange = onAppearanceChange,
             onWeekStartChange = onWeekStartChange,
             versionName = BuildConfig.VERSION_NAME,
+            onDocReadingPresetChange = onDocReadingPresetChange,
             onOpenTerms = {
                 navController.navigate(
                     InAppBrowserRoute.create(

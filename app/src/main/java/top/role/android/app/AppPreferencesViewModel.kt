@@ -13,129 +13,137 @@ import kotlinx.coroutines.launch
 import top.role.android.core.preferences.AppAppearance
 import top.role.android.core.preferences.AppPreferencesRepository
 import top.role.android.core.preferences.CURRENT_AUTH_AGREEMENT_VERSION
+import top.role.android.core.preferences.DocReadingPreset
 import top.role.android.core.preferences.WeekStart
 
-
 class AppPreferencesViewModel(
-    private val repository:
-    AppPreferencesRepository,
+    private val repository: AppPreferencesRepository,
 ) : ViewModel() {
 
-    val appearance:
-            StateFlow<AppAppearance> =
-        repository
-            .appearance
-            .stateIn(
-                scope =
-                    viewModelScope,
+    // ------------------------------------------------
+    // Appearance
+    // ------------------------------------------------
 
-                started =
-                    SharingStarted.WhileSubscribed(
-                        stopTimeoutMillis =
-                            5_000,
-                    ),
+    val appearance: StateFlow<AppAppearance> =
+        repository.appearance.stateIn(
+            scope = viewModelScope,
 
-                initialValue =
-                    AppAppearance.System,
-            )
+            started = SharingStarted.WhileSubscribed(
+                stopTimeoutMillis = 5_000,
+            ),
 
-
-    val weekStart:
-            StateFlow<WeekStart> =
-        repository
-            .weekStart
-            .stateIn(
-                scope =
-                    viewModelScope,
-
-                started =
-                    SharingStarted.WhileSubscribed(
-                        stopTimeoutMillis =
-                            5_000,
-                    ),
-
-                initialValue =
-                    WeekStart.Monday,
-            )
-
-
-    val hasAcceptedAuthAgreement:
-            StateFlow<Boolean> =
-        repository
-            .acceptedAuthAgreementVersion
-            .map { version ->
-
-                version >=
-                        CURRENT_AUTH_AGREEMENT_VERSION
-            }
-            .stateIn(
-                scope =
-                    viewModelScope,
-
-                started =
-                    SharingStarted.WhileSubscribed(
-                        stopTimeoutMillis =
-                            5_000,
-                    ),
-
-                initialValue =
-                    false,
-            )
-
+            initialValue = AppAppearance.System,
+        )
 
     fun setAppearance(
-        appearance:
-        AppAppearance,
+        appearance: AppAppearance,
     ) {
+
         viewModelScope.launch {
 
-            repository
-                .setAppearance(
-                    appearance =
-                        appearance,
-                )
+            repository.setAppearance(
+                appearance = appearance,
+            )
         }
     }
 
+    // ------------------------------------------------
+    // Week Start
+    // ------------------------------------------------
+
+    val weekStart: StateFlow<WeekStart> =
+        repository.weekStart.stateIn(
+            scope = viewModelScope,
+
+            started = SharingStarted.WhileSubscribed(
+                stopTimeoutMillis = 5_000,
+            ),
+
+            initialValue = WeekStart.Monday,
+        )
 
     fun setWeekStart(
-        weekStart:
-        WeekStart,
+        weekStart: WeekStart,
     ) {
+
         viewModelScope.launch {
 
-            repository
-                .setWeekStart(
-                    weekStart =
-                        weekStart,
-                )
+            repository.setWeekStart(
+                weekStart = weekStart,
+            )
         }
     }
 
+    // ------------------------------------------------
+    // Doc Reading Preset
+    // ------------------------------------------------
+
+    val docReadingPreset: StateFlow<DocReadingPreset> =
+        repository.docReadingPreset.stateIn(
+            scope = viewModelScope,
+
+            started = SharingStarted.WhileSubscribed(
+                stopTimeoutMillis = 5_000,
+            ),
+
+            initialValue = DocReadingPreset.Standard,
+        )
+
+    fun setDocReadingPreset(
+        preset: DocReadingPreset,
+    ) {
+
+        viewModelScope.launch {
+
+            repository.setDocReadingPreset(
+                preset = preset,
+            )
+        }
+    }
+
+    // ------------------------------------------------
+    // Auth Agreement
+    // ------------------------------------------------
+
+    val hasAcceptedAuthAgreement: StateFlow<Boolean> =
+        repository.acceptedAuthAgreementVersion
+            .map { version ->
+
+                version >= CURRENT_AUTH_AGREEMENT_VERSION
+            }
+            .stateIn(
+                scope = viewModelScope,
+
+                started = SharingStarted.WhileSubscribed(
+                    stopTimeoutMillis = 5_000,
+                ),
+
+                initialValue = false,
+            )
 
     fun acceptAuthAgreement() {
+
         viewModelScope.launch {
 
-            repository
-                .acceptAuthAgreement()
+            repository.acceptAuthAgreement()
         }
     }
 
+    // ------------------------------------------------
+    // Factory
+    // ------------------------------------------------
 
     companion object {
 
         fun factory(
-            repository:
-            AppPreferencesRepository,
+            repository: AppPreferencesRepository,
         ): ViewModelProvider.Factory {
 
-            return object :
-                ViewModelProvider.Factory {
+            return object : ViewModelProvider.Factory {
 
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(
-                    modelClass:
-                    Class<T>,
+                    modelClass: Class<T>,
                 ): T {
 
                     if (
@@ -143,12 +151,11 @@ class AppPreferencesViewModel(
                             AppPreferencesViewModel::class.java
                         )
                     ) {
+
                         return AppPreferencesViewModel(
-                            repository =
-                                repository,
+                            repository = repository,
                         ) as T
                     }
-
 
                     throw IllegalArgumentException(
                         "Unknown ViewModel class: ${modelClass.name}"

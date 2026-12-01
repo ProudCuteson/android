@@ -12,7 +12,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.CompositionLocalProvider
 
+import top.role.android.ui.window.ImmersiveReadingState
+import top.role.android.ui.window.LocalImmersiveReadingState
 import top.role.android.app.navigation.AccountRoute
 import top.role.android.app.navigation.ChatFriendLookupRoute
 import top.role.android.app.navigation.ChatFriendsRoute
@@ -68,6 +71,7 @@ import top.role.android.feature.content.picker.ContentPickerRepository
 import top.role.android.core.asset.AssetUploadService
 import top.role.android.core.data.note.sync.NoteLifecycleOperationService
 import top.role.android.feature.entity.service.EntityServiceRepository
+import top.role.android.core.preferences.DocReadingPreset
 
 @Composable
 fun MainScreen(
@@ -121,8 +125,10 @@ fun MainScreen(
 
     appearance: AppAppearance,
     weekStart: WeekStart,
+    docReadingPreset: DocReadingPreset,
     onAppearanceChange: (AppAppearance) -> Unit,
     onWeekStartChange: (WeekStart) -> Unit,
+    onDocReadingPresetChange: (DocReadingPreset) -> Unit,
 
     onRestoreAuth: suspend () -> Boolean,
     onLogin: () -> Unit,
@@ -131,6 +137,10 @@ fun MainScreen(
     onSignOut: () -> Unit,
 ) {
     val navController = rememberNavController()
+
+    val immersiveReadingState = remember {
+        ImmersiveReadingState()
+    }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
 
@@ -290,7 +300,8 @@ fun MainScreen(
 
         topBar = {
             if (
-                shellState.showTopBar
+                shellState.showTopBar &&
+                !immersiveReadingState.isActive
             ) {
                 MainTopBar(
                     state = shellState,
@@ -340,7 +351,8 @@ fun MainScreen(
 
         bottomBar = {
             if (
-                shellState.showBottomBar
+                shellState.showTopBar &&
+                !immersiveReadingState.isActive
             ) {
                 MainBottomBar(
                     navController = navController,
@@ -357,7 +369,9 @@ fun MainScreen(
             dependencies = navigationDependencies,
             appearance = appearance,
             weekStart = weekStart,
+            docReadingPreset = docReadingPreset,
             onAppearanceChange = onAppearanceChange,
+            onDocReadingPresetChange = onDocReadingPresetChange,
             onWeekStartChange = onWeekStartChange,
             onLogin = onLogin,
             onRetryAuth = onRetryAuth,

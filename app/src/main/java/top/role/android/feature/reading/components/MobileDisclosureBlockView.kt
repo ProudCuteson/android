@@ -25,29 +25,40 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 
 import top.role.android.core.model.chart.MobileChartRuntime
 import top.role.android.core.model.content.MobileDisclosureBlock
 
+import top.role.android.ui.typography.DocReaderStyle
+import top.role.android.ui.typography.LocalDocReadingTypography
+
+/**
+ * Doc Disclosure Block。
+ *
+ * 负责展开、收起及容器布局。
+ * 内部内容直接复用统一 Block Renderer。
+ */
 @Composable
 fun MobileDisclosureBlockView(
     block: MobileDisclosureBlock,
     charts: Map<String, MobileChartRuntime>,
     modifier: Modifier = Modifier,
 ) {
+
+    val typography = LocalDocReadingTypography.current
+
     var expanded by rememberSaveable(
         block.id,
         block.defaultOpen,
     ) {
         mutableStateOf(
-            block.defaultOpen == true
+            block.defaultOpen == true,
         )
     }
 
-    val shape =
-        RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(
+        DocReaderStyle.disclosureCornerRadius,
+    )
 
     Column(
         modifier = modifier
@@ -55,59 +66,65 @@ fun MobileDisclosureBlockView(
             .clip(shape)
             .background(
                 MaterialTheme.colorScheme
-                    .surfaceContainerLow
+                    .surfaceContainerLow,
             ),
     ) {
 
-        /*
-         * Disclosure 标题及展开入口。
-         */
+        // MARK: - Header
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(
                     role = Role.Button,
-                    onClickLabel =
-                        if (expanded) {
-                            "收起内容"
-                        } else {
-                            "展开内容"
-                        },
+
+                    onClickLabel = if (expanded) {
+                        "收起内容"
+                    } else {
+                        "展开内容"
+                    },
                 ) {
                     expanded = !expanded
                 }
                 .padding(
-                    horizontal = 12.dp,
-                    vertical = 12.dp,
+                    horizontal =
+                        DocReaderStyle
+                            .disclosureHeaderHorizontalPadding,
+
+                    vertical =
+                        DocReaderStyle
+                            .disclosureHeaderVerticalPadding,
                 ),
 
             verticalAlignment = Alignment.CenterVertically,
 
-            horizontalArrangement =
-                Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(
+                DocReaderStyle.disclosureHeaderSpacing,
+            ),
         ) {
 
+            // Indicator
+
             Icon(
-                imageVector =
-                    if (expanded) {
-                        Icons.Default.KeyboardArrowDown
-                    } else {
-                        Icons.Default.KeyboardArrowRight
-                    },
+                imageVector = if (expanded) {
+                    Icons.Default.KeyboardArrowDown
+                } else {
+                    Icons.Default.KeyboardArrowRight
+                },
 
                 contentDescription = null,
 
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(
+                    DocReaderStyle.disclosureIndicatorSize,
+                ),
 
-                tint =
-                    MaterialTheme.colorScheme
-                        .onSurfaceVariant,
+                tint = MaterialTheme.colorScheme
+                    .onSurfaceVariant,
             )
 
-            val titleStyle =
-                readingParagraphStyle().copy(
-                    fontWeight = FontWeight.SemiBold,
-                )
+            // Title
+
+            val titleStyle = typography.disclosureTitle
 
             if (
                 block.title.inlines.isEmpty() ||
@@ -115,42 +132,57 @@ fun MobileDisclosureBlockView(
                     it.text.isBlank()
                 }
             ) {
+
                 Text(
                     text = "折叠内容",
+
                     modifier = Modifier.weight(1f),
+
                     style = titleStyle,
                 )
+
             } else {
+
                 MobileInlineText(
                     inlines = block.title.inlines,
 
                     modifier = Modifier.weight(1f),
 
                     baseStyle = titleStyle,
+
+                    fontScale = typography.fontScale,
                 )
             }
         }
 
-        /*
-         * 展开后的正文。
-         *
-         * 直接复用统一 Block Renderer。
-         */
+        // MARK: - Content
+
         if (expanded && block.children.isNotEmpty()) {
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
-                        start = 14.dp,
-                        end = 14.dp,
-                        bottom = 14.dp,
+                        start =
+                            DocReaderStyle
+                                .disclosureContentHorizontalPadding,
+
+                        end =
+                            DocReaderStyle
+                                .disclosureContentHorizontalPadding,
+
+                        top =
+                            DocReaderStyle
+                                .disclosureContentTopPadding,
+
+                        bottom =
+                            DocReaderStyle
+                                .disclosureContentBottomPadding,
                     ),
 
-                verticalArrangement =
-                    Arrangement.spacedBy(
-                        ReadingDimens.BlockSpacing
-                    ),
+                verticalArrangement = Arrangement.spacedBy(
+                    typography.disclosureContentSpacing,
+                ),
             ) {
 
                 block.children.forEach { child ->
