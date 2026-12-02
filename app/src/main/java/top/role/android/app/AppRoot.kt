@@ -57,6 +57,7 @@ import top.role.android.feature.main.navigation.inAppBrowserNavGraph
 import top.role.android.core.notification.NotificationInbox
 import top.role.android.core.notification.installation.InstallationCoordinator
 import top.role.android.core.notification.installation.InstallationLifecycle
+import top.role.android.feature.main.navigation.ContentEngagementDependencies
 
 
 @OptIn(FlowPreview::class)
@@ -668,6 +669,24 @@ fun AppRoot(
 
                 slideDetailRepository =
                     appContainer.slideDetailRepository,
+
+                contentEngagementDependencies =
+                    ContentEngagementDependencies(
+                        interactionRepository =
+                            appContainer.contentInteractionRepository,
+
+                        reportRepository =
+                            appContainer.contentReportRepository,
+
+                        blockRepository =
+                            appContainer.contentBlockRepository,
+
+                        rewardRepository =
+                            appContainer.contentRewardRepository,
+
+                        commentRepository =
+                            appContainer.contentCommentRepository,
+                    ),
 
 
                 // MARK: Chat

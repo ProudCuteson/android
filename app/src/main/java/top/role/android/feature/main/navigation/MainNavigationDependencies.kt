@@ -55,6 +55,7 @@ data class MainNavigationDependencies(
     val entityDetailRepository: EntityDetailRepository,
     val topicDetailRepository: TopicDetailRepository,
     val docDetailRepository: DocDetailRepository,
+    val contentEngagement: ContentEngagementDependencies,
     val slideDetailRepository: SlideDetailRepository,
     val chatConversationListRepository: ChatConversationListRepository,
     val chatConversationRepository: ChatConversationRepository,

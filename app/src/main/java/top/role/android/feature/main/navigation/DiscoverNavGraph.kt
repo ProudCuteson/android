@@ -37,9 +37,6 @@ import top.role.android.feature.discover.topic.TopicListViewModelFactory
 import top.role.android.feature.entity.EntityDetailScreen
 import top.role.android.feature.entity.EntityDetailViewModel
 import top.role.android.feature.entity.EntityDetailViewModelFactory
-import top.role.android.feature.reading.DocDetailScreen
-import top.role.android.feature.reading.DocDetailViewModel
-import top.role.android.feature.reading.DocDetailViewModelFactory
 import top.role.android.feature.slide.SlideDetailScreen
 import top.role.android.feature.slide.SlideDetailViewModel
 import top.role.android.feature.slide.SlideDetailViewModelFactory
@@ -50,12 +47,10 @@ import top.role.android.feature.membership.MembershipScreen
 import top.role.android.feature.membership.MembershipViewModel
 import top.role.android.feature.membership.MembershipViewModelFactory
 import top.role.android.app.navigation.EntityServiceRoute
-import top.role.android.core.preferences.DocReadingPreset
 
 fun NavGraphBuilder.discoverNavGraph(
     navController: NavHostController,
     dependencies: MainNavigationDependencies,
-    docReadingPreset: DocReadingPreset,
     onLogin: () -> Unit,
     onRetryAuth: () -> Unit,
     onReSignIn: () -> Unit,
@@ -517,56 +512,6 @@ fun NavGraphBuilder.discoverNavGraph(
                 openMembership(
                     topicDetailState.detail?.space?.id
                 )
-            },
-        )
-    }
-
-    /*
-     * Doc Detail
-     */
-    composable(
-        route = DocDetailRoute.route,
-        arguments = listOf(
-            navArgument(DocDetailRoute.docIdArg) {
-                type = NavType.StringType
-            },
-            navArgument(DocDetailRoute.topicIdArg) {
-                type = NavType.StringType
-                nullable = true
-                defaultValue = null
-            },
-        ),
-    ) { backStackEntry ->
-        val docId = backStackEntry.arguments
-            ?.getString(DocDetailRoute.docIdArg)
-            .orEmpty()
-
-        val topicId = backStackEntry.arguments
-            ?.getString(DocDetailRoute.topicIdArg)
-
-        val docViewModel: DocDetailViewModel = viewModel(
-            key = "doc:$docId:${topicId.orEmpty()}",
-            factory = DocDetailViewModelFactory(
-                docId = docId,
-                topicId = topicId,
-                repository = dependencies.docDetailRepository,
-            ),
-        )
-
-        val docDetailState by docViewModel.uiState.collectAsStateWithLifecycle()
-
-        DocDetailScreen(
-            state = docDetailState,
-            docReadingPreset = docReadingPreset,
-            onSpaceClick = {
-                docDetailState.detail?.space?.let { space ->
-                    navController.navigate(
-                        EntityDetailRoute.create(
-                            type = "space",
-                            id = space.id,
-                        )
-                    )
-                }
             },
         )
     }

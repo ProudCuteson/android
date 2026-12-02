@@ -63,6 +63,13 @@ import top.role.android.feature.reading.DocDetailRepository
 import top.role.android.feature.slide.SlideDetailRepository
 import top.role.android.feature.topic.TopicDetailRepository
 
+// Discover Doc Engagement
+import top.role.android.feature.reading.interaction.ContentInteractionRepository
+import top.role.android.feature.reading.report.ContentReportRepository
+import top.role.android.feature.reading.block.ContentBlockRepository
+import top.role.android.feature.reading.reward.ContentRewardRepository
+import top.role.android.feature.reading.comment.ContentCommentRepository
+
 // Chat
 import top.role.android.feature.chat.conversationlist.ChatConversationListRepository
 import top.role.android.feature.chat.conversation.ChatConversationRepository
@@ -203,12 +210,6 @@ class AppContainer(
     val localNoteOperationRepository = LocalNoteOperationRepository(
         database = database,
     )
-
-    // TODO:
-    // 原 NoteAdoptionLocalRepository 暂时移除。
-    // 本地 Room 与远端账户的绑定、接管逻辑，
-    // 在 AppRoot 接入阶段结合 LocalRoomRepository 确认。
-
 
     /*
      * Image Infrastructure
@@ -418,6 +419,33 @@ class AppContainer(
     val slideDetailRepository = SlideDetailRepository(
         convexClient = convexClient,
     )
+
+    // MARK: - Content Engagement
+
+    val contentInteractionRepository =
+        ContentInteractionRepository(
+            convex = convexClient,
+        )
+
+    val contentReportRepository =
+        ContentReportRepository(
+            convex = convexClient,
+        )
+
+    val contentBlockRepository =
+        ContentBlockRepository(
+            convex = convexClient,
+        )
+
+    val contentRewardRepository =
+        ContentRewardRepository(
+            convex = convexClient,
+        )
+
+    val contentCommentRepository =
+        ContentCommentRepository(
+            convex = convexClient,
+        )
 
 
     /*

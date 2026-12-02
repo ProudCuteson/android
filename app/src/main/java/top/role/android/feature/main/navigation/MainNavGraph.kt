@@ -44,11 +44,16 @@ fun MainNavGraph(
 
         discoverNavGraph(
             navController = navController,
-            dependencies =  dependencies,
-            docReadingPreset = docReadingPreset,
+            dependencies = dependencies,
             onLogin = onLogin,
             onRetryAuth = onRetryAuth,
             onReSignIn = onReSignIn,
+        )
+
+        docDetailNavGraph(
+            navController = navController,
+            dependencies = dependencies,
+            docReadingPreset = docReadingPreset,
         )
 
         entityServiceNavGraph(

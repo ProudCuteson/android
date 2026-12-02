@@ -122,6 +122,7 @@ interface LocalNoteDao {
     SELECT * FROM local_notes
     WHERE localRoomId = :localRoomId
       AND status = 'active'
+      AND onlyDay = 1
       AND dayKey >= :startDayKey
       AND dayKey < :endDayKeyExclusive
     ORDER BY dayKey DESC, localUpdatedAt DESC
@@ -156,18 +157,16 @@ interface LocalNoteDao {
         localRoomId: String,
     ): Flow<List<LocalNoteEntity>>
 
-
     @Query("""
     SELECT * FROM local_notes
     WHERE localRoomId = :localRoomId
       AND status = 'active'
-      AND dayKey IS NOT NULL
+      AND onlyDay = 1
     ORDER BY dayKey DESC, localUpdatedAt DESC
 """)
     fun observeDiaryNotes(
         localRoomId: String,
     ): Flow<List<LocalNoteEntity>>
-
 
     @Query("""
     SELECT * FROM local_notes

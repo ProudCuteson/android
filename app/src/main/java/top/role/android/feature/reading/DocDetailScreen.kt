@@ -31,6 +31,7 @@ fun DocDetailScreen(
     docReadingPreset: DocReadingPreset,
     state: DocDetailUiState,
     onSpaceClick: (() -> Unit)? = null,
+    engagementContent: (@Composable () -> Unit)? = null,
 ) {
 
     val detail = state.detail
@@ -44,6 +45,7 @@ fun DocDetailScreen(
             preset = docReadingPreset,
         )
     }
+
     val listState = rememberLazyListState()
 
     // MARK: - Screen State
@@ -54,10 +56,8 @@ fun DocDetailScreen(
 
             Box(
                 modifier = Modifier.fillMaxSize(),
-
                 contentAlignment = Alignment.Center,
             ) {
-
                 CircularProgressIndicator()
             }
         }
@@ -68,10 +68,8 @@ fun DocDetailScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(24.dp),
-
                 contentAlignment = Alignment.Center,
             ) {
-
                 Text(
                     text = errorMessage,
                 )
@@ -82,10 +80,8 @@ fun DocDetailScreen(
 
             Box(
                 modifier = Modifier.fillMaxSize(),
-
                 contentAlignment = Alignment.Center,
             ) {
-
                 Text(
                     text = "文档不存在或不可访问",
                 )
@@ -95,16 +91,12 @@ fun DocDetailScreen(
         else -> {
 
             val doc = detail.doc
-
             val blocks = detail.renderDoc.blocks
-
             val charts = detail.charts
 
             Column(
                 modifier = Modifier.fillMaxSize(),
             ) {
-
-                // MARK: - Document Content
 
                 CompositionLocalProvider(
                     LocalDocReadingTypography provides typography,
@@ -112,32 +104,23 @@ fun DocDetailScreen(
 
                     LazyColumn(
                         state = listState,
-
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
 
                         contentPadding = PaddingValues(
-                            start =
-                                DocReaderStyle.pageHorizontalPadding,
-
-                            end =
-                                DocReaderStyle.pageHorizontalPadding,
-
-                            top =
-                                DocReaderStyle.pageTopPadding,
-
-                            bottom =
-                                DocReaderStyle.pageBottomPadding,
+                            start = DocReaderStyle.pageHorizontalPadding,
+                            end = DocReaderStyle.pageHorizontalPadding,
+                            top = DocReaderStyle.pageTopPadding,
+                            bottom = DocReaderStyle.pageBottomPadding,
                         ),
 
-                        verticalArrangement =
-                            Arrangement.spacedBy(
-                                typography.blockSpacing,
-                            ),
+                        verticalArrangement = Arrangement.spacedBy(
+                            typography.blockSpacing,
+                        ),
                     ) {
 
-                        // Document Header
+                        // MARK: - Document Header
 
                         item(
                             key = "doc-header:${doc.id}",
@@ -145,39 +128,47 @@ fun DocDetailScreen(
 
                             ReadingHeader(
                                 doc = doc,
-
                                 author = detail.author,
-
                                 space = detail.space,
 
                                 modifier = Modifier.padding(
-                                    bottom =
-                                        DocReaderStyle
-                                            .documentHeaderBottomSpacing,
+                                    bottom = DocReaderStyle.documentHeaderBottomSpacing,
                                 ),
 
                                 onSpaceClick = onSpaceClick,
                             )
                         }
 
-                        // Document Blocks
+                        // MARK: - Document Blocks
 
                         items(
                             items = blocks,
-
                             key = { block ->
-
                                 "doc-block:${doc.id}:${block.id}"
                             },
                         ) { block ->
 
                             MobileRenderBlockView(
                                 block = block,
-
                                 modifier = Modifier.fillMaxWidth(),
-
                                 charts = charts,
                             )
+                        }
+
+                        // MARK: - Content Engagement
+
+                        if (engagementContent != null) {
+
+                            item(
+                                key = "doc-engagement:${doc.id}",
+                            ) {
+
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    engagementContent()
+                                }
+                            }
                         }
                     }
                 }

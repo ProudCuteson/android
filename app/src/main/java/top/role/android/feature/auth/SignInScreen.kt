@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -51,18 +53,15 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 
-
 private enum class SignInMode {
     Code,
     Password,
 }
 
-
 private enum class PendingAuthAction {
     SendOtp,
     PasswordSignIn,
 }
-
 
 @Composable
 fun SignInScreen(
@@ -115,23 +114,24 @@ fun SignInScreen(
         }
     }
 
-    Box(
-        modifier = Modifier.fillMaxSize().imePadding(),
-    ) {
 
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding(),
+    ) {
         Column(
             modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp)
-                    .padding(
-                        top = 56.dp,
-                        bottom = 48.dp,
-                    ),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
+                .padding(
+                    top = 24.dp,
+                    bottom = 88.dp,
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Text(
                 text = "TopRole",
@@ -148,14 +148,13 @@ fun SignInScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            Spacer(modifier = Modifier.height(36.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 420.dp),
             ) {
-
                 SignInModePicker(
                     mode = mode,
                     onModeChange = { targetMode ->
@@ -245,24 +244,25 @@ fun SignInScreen(
                         )
                     }
                 }
+
             }
         }
 
-        Text(
-            text = "跳过登录",
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .clickable(onClick = onContinueToDay)
-                .padding(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 20.dp,
-                    bottom = 48.dp,
-                ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
+        // 输入法弹出时隐藏，避免占用登录区域
+        if (!WindowInsets.isImeVisible) {
+            Text(
+                text = "跳过登录",
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .clickable(onClick = onContinueToDay)
+                    .padding(
+                        horizontal = 16.dp,
+                        vertical = 20.dp,
+                    ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 
     if (pendingAuthAction != null) {

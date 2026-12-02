@@ -74,6 +74,7 @@ import top.role.android.core.asset.AssetUploadService
 import top.role.android.core.data.note.sync.NoteLifecycleOperationService
 import top.role.android.feature.entity.service.EntityServiceRepository
 import top.role.android.core.preferences.DocReadingPreset
+import top.role.android.feature.main.navigation.ContentEngagementDependencies
 
 @Composable
 fun MainScreen(
@@ -99,6 +100,7 @@ fun MainScreen(
     topicDetailRepository: TopicDetailRepository,
     docDetailRepository: DocDetailRepository,
     slideDetailRepository: SlideDetailRepository,
+    contentEngagementDependencies: ContentEngagementDependencies,
 
     chatConversationListRepository: ChatConversationListRepository,
     chatConversationRepository: ChatConversationRepository,
@@ -211,6 +213,7 @@ fun MainScreen(
             topicDetailRepository,
             docDetailRepository,
             slideDetailRepository,
+            contentEngagementDependencies,
 
             chatConversationListRepository,
             chatConversationRepository,
@@ -262,6 +265,7 @@ fun MainScreen(
                 topicDetailRepository = topicDetailRepository,
                 docDetailRepository = docDetailRepository,
                 slideDetailRepository = slideDetailRepository,
+                contentEngagement = contentEngagementDependencies,
 
                 chatConversationListRepository = chatConversationListRepository,
                 chatConversationRepository = chatConversationRepository,
