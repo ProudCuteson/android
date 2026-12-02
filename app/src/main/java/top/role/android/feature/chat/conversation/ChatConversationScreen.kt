@@ -3,6 +3,11 @@ package top.role.android.feature.chat.conversation
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -135,6 +140,16 @@ private fun ChatConversationContent(
 ) {
     val listState = rememberLazyListState()
 
+    // MARK: - Emoji Panel State
+
+    var emojiExpanded by remember(conversation.conversationId) {
+        mutableStateOf(false)
+    }
+
+    BackHandler(enabled = emojiExpanded) {
+        emojiExpanded = false
+    }
+
     var selectedMessage by remember {
         mutableStateOf<MobileChatMessage?>(null)
     }
@@ -170,7 +185,21 @@ private fun ChatConversationContent(
         HorizontalDivider()
 
         Box(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .pointerInput(emojiExpanded) {
+                    if (emojiExpanded) {
+                        awaitEachGesture {
+                            awaitFirstDown(
+                                requireUnconsumed = false,
+                                pass = PointerEventPass.Initial,
+                            )
+
+                            emojiExpanded = false
+                        }
+                    }
+                },
         ) {
             when {
                 state.messagesLoading &&
@@ -244,6 +273,10 @@ private fun ChatConversationContent(
         ChatComposerArea(
             state = state,
             imagePreviewRepository = imagePreviewRepository,
+            emojiExpanded = emojiExpanded,
+            onEmojiExpandedChange = {
+                emojiExpanded = it
+            },
             onInputTextChange = onInputTextChange,
             onSendText = onSendText,
             onPickImage = onPickImage,

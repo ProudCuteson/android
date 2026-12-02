@@ -16,6 +16,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 
 import top.role.android.core.auth.AuthState
 
@@ -52,6 +55,11 @@ fun NavGraphBuilder.entityServiceNavGraph(
             navArgument(EntityServiceRoute.modeArg) {
                 type = NavType.StringType
             },
+            navArgument(EntityServiceRoute.serviceIdArg) {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            },
         ),
     ) { backStackEntry ->
 
@@ -62,6 +70,10 @@ fun NavGraphBuilder.entityServiceNavGraph(
         val mode = backStackEntry.arguments
             ?.getString(EntityServiceRoute.modeArg)
             .orEmpty()
+
+        val initialServiceId = backStackEntry.arguments
+            ?.getString(EntityServiceRoute.serviceIdArg)
+            ?.takeIf { it.isNotBlank() }
 
         val factory = remember(
             spaceId,
@@ -84,26 +96,51 @@ fun NavGraphBuilder.entityServiceNavGraph(
         val serviceState by serviceViewModel.uiState
             .collectAsStateWithLifecycle()
 
+        var initialDetailOpened by rememberSaveable(
+            initialServiceId,
+        ) {
+            mutableStateOf(false)
+        }
+
         LaunchedEffect(
             serviceViewModel,
             dependencies.authState,
             dependencies.remoteOnline,
+            initialServiceId,
         ) {
             when {
+
                 dependencies.authState !is AuthState.SignedIn -> {
+
                     serviceViewModel.setUnavailable(
                         "请先登录后查看服务请求"
                     )
                 }
 
                 !dependencies.remoteOnline -> {
+
                     serviceViewModel.setUnavailable(
                         "当前无法连接服务"
                     )
                 }
 
                 else -> {
+
                     serviceViewModel.start()
+
+                    // MARK: - Initial Notification Detail
+
+                    if (
+                        initialServiceId != null &&
+                        !initialDetailOpened
+                    ) {
+
+                        serviceViewModel.openDetail(
+                            initialServiceId,
+                        )
+
+                        initialDetailOpened = true
+                    }
                 }
             }
         }

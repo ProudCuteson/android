@@ -35,6 +35,7 @@ import top.role.android.core.model.account.MobileAccountHome
 import top.role.android.feature.account.components.AccountBasicInfoSection
 import top.role.android.feature.account.components.AccountCreditsSection
 import top.role.android.feature.account.components.AccountProfileSection
+import top.role.android.feature.account.components.AccountNotificationSection
 import top.role.android.feature.account.components.AccountSecuritySection
 
 @Composable
@@ -271,6 +272,10 @@ private fun AccountContent(
                 balance = account.balance,
                 onOpenCredits = onOpenCredits,
             )
+        }
+
+        item {
+            AccountNotificationSection()
         }
 
         item {

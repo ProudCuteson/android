@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "49791653745",
+    "project_id": "toprole-55581",
+    "storage_bucket": "toprole-55581.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:49791653745:android:4216c0d062788175c348d0",
+        "android_client_info": {
+          "package_name": "top.role.android"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDIFgoCQHnJXFjBEMfjrEImF-hIUPLaomY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

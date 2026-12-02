@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.outlined.SentimentSatisfiedAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +53,8 @@ import coil3.compose.AsyncImage
 internal fun ChatComposerArea(
     state: ChatConversationUiState,
     imagePreviewRepository: ChatImagePreviewRepository,
+    emojiExpanded: Boolean,
+    onEmojiExpandedChange: (Boolean) -> Unit,
     onInputTextChange: (TextFieldValue) -> Unit,
     onSendText: () -> Unit,
     onPickImage: () -> Unit,
@@ -87,6 +90,8 @@ internal fun ChatComposerArea(
             sending = state.sending,
             imageSending = state.imageSending,
             imageDraftExists = state.imageDraft != null,
+            emojiExpanded = emojiExpanded,
+            onEmojiExpandedChange = onEmojiExpandedChange,
             onTextChange = onInputTextChange,
             onSend = onSendText,
             onPickImage = onPickImage,
@@ -273,13 +278,12 @@ private fun ChatMessageComposer(
     sending: Boolean,
     imageSending: Boolean,
     imageDraftExists: Boolean,
+    emojiExpanded: Boolean,
+    onEmojiExpandedChange: (Boolean) -> Unit,
     onTextChange: (TextFieldValue) -> Unit,
     onSend: () -> Unit,
     onPickImage: () -> Unit,
 ) {
-    var emojiExpanded by remember {
-        mutableStateOf(false)
-    }
 
     var selectedCategory by remember {
         mutableStateOf("笑脸")
@@ -523,25 +527,31 @@ private fun ChatMessageComposer(
                 shape = RoundedCornerShape(18.dp),
             )
 
-            // Emoji Button
-
             IconButton(
                 onClick = {
-                    emojiExpanded = !emojiExpanded
+                    onEmojiExpandedChange(!emojiExpanded)
                 },
                 enabled = !sending && !imageSending,
                 modifier = Modifier.size(48.dp),
             ) {
-                Text(
-                    text = "😊",
-                    style = MaterialTheme.typography.titleLarge,
+                Icon(
+                    imageVector = Icons.Outlined.SentimentSatisfiedAlt,
+                    contentDescription = "表情",
+                    tint = if (emojiExpanded) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
                 )
             }
 
             // Send Button
 
             IconButton(
-                onClick = onSend,
+                onClick = {
+                    onEmojiExpandedChange(false)
+                    onSend()
+                },
                 enabled =
                     !sending &&
                             !imageSending &&

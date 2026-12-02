@@ -53,6 +53,11 @@ import top.role.android.feature.auth.SignInViewModelFactory
 import top.role.android.feature.main.MainScreen
 import top.role.android.feature.main.navigation.inAppBrowserNavGraph
 
+// Notification
+import top.role.android.core.notification.NotificationInbox
+import top.role.android.core.notification.installation.InstallationCoordinator
+import top.role.android.core.notification.installation.InstallationLifecycle
+
 
 @OptIn(FlowPreview::class)
 @Composable
@@ -82,6 +87,12 @@ fun AppRoot(
 
     val activeLocalRoom by sessionViewModel
         .activeLocalRoom
+        .collectAsStateWithLifecycle()
+
+    // MARK: - Notification
+
+    val pendingNotification by NotificationInbox
+        .pending
         .collectAsStateWithLifecycle()
 
     var showRemoteSignIn by rememberSaveable {
@@ -118,6 +129,30 @@ fun AppRoot(
 
     val currentIsOnline by rememberUpdatedState(isOnline)
 
+    // MARK: - Notification Installation
+
+    val installationBinding =
+        when (authState) {
+
+            is AuthState.SignedIn ->
+                InstallationCoordinator.Binding.BIND
+
+            AuthState.Loading,
+            is AuthState.NeedVerify ->
+                InstallationCoordinator.Binding.KEEP
+
+            AuthState.SignedOut,
+            is AuthState.RequireLogin,
+            is AuthState.AccountUnavailable ->
+                InstallationCoordinator.Binding.UNBIND
+        }
+
+    InstallationLifecycle(
+        coordinator = appContainer.installationCoordinator,
+        remoteOnline = isOnline,
+        binding = installationBinding,
+        authenticatedUserId = (authState as? AuthState.SignedIn)?.userId,
+    )
 
     // MARK: - Sync Requests
 
@@ -580,6 +615,13 @@ fun AppRoot(
 
                 remoteOnline = isOnline,
 
+                // MARK: Notification
+
+                pendingNotification = pendingNotification,
+
+                onNotificationConsumed = { notificationId ->
+                    NotificationInbox.consume(notificationId)
+                },
 
                 // MARK: Note
 

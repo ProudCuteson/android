@@ -2,8 +2,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- 网络权限 -->
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- 系统通知权限 -->
+
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- 微信应用查询 -->
 
     <queries>
         <package android:name="com.tencent.mm" />
@@ -18,6 +26,8 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.TopRole">
+
+        <!-- Main Activity -->
 
         <activity
             android:name=".MainActivity"
@@ -34,12 +44,38 @@
 
         </activity>
 
+        <!-- WeChat Pay -->
+
         <activity
             android:name=".wxapi.WXPayEntryActivity"
             android:exported="true"
             android:taskAffinity="${applicationId}"
             android:launchMode="singleTask"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Firebase Cloud Messaging -->
+
+        <service
+            android:name=".core.notification.fcm.FcmMessagingService"
+            android:exported="false">
+
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+
+        </service>
+
+        <!-- Firebase 默认通知图标 -->
+
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+
+        <!-- Firebase 默认通知渠道 -->
+
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="general" />
 
     </application>
 

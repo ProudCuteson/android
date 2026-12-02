@@ -35,7 +35,9 @@ import top.role.android.core.data.note.NoteImageService
 import top.role.android.core.database.note.repository.LocalNoteRepository
 import top.role.android.core.data.note.ai.NoteAiRemoteDataSource
 import top.role.android.core.model.space.SpaceListMode
+import top.role.android.core.notification.NotificationPayload
 
+import top.role.android.feature.main.navigation.NotificationNavigation
 import top.role.android.feature.chat.conversation.ChatConversationRepository
 import top.role.android.feature.chat.conversationlist.ChatConversationListRepository
 import top.role.android.feature.chat.friends.ChatFriendsRepository
@@ -78,6 +80,9 @@ fun MainScreen(
     activeLocalRoomId: String,
     authState: AuthState,
     remoteOnline: Boolean,
+
+    pendingNotification: NotificationPayload?,
+    onNotificationConsumed: (String) -> Unit,
 
     guestRoomId: String?,
     localNoteRepository: LocalNoteRepository,
@@ -381,6 +386,17 @@ fun MainScreen(
                 onRestoreAuth = onRestoreAuth,
                 onReSignIn = onReSignIn,
                 onSignOut = onSignOut,
+            )
+
+            // MARK: - Notification Navigation
+
+            NotificationNavigation(
+                navController = navController,
+                pendingNotification = pendingNotification,
+                authState = authState,
+                remoteOnline = remoteOnline,
+                navigationReady = navBackStackEntry != null,
+                onConsumed = onNotificationConsumed,
             )
 
         }

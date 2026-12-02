@@ -18,6 +18,11 @@ import top.role.android.core.network.auth.AuthApi
 import top.role.android.core.network.AppHttpClient
 import top.role.android.core.network.NetworkMonitor
 
+// Notification
+import top.role.android.core.notification.installation.InstallationStore
+import top.role.android.core.notification.installation.InstallationRepository
+import top.role.android.core.notification.installation.InstallationCoordinator
+
 // Local Database
 import top.role.android.core.database.NoteDatabase
 import top.role.android.core.database.note.repository.LocalRoomRepository
@@ -149,6 +154,24 @@ class AppContainer(
 
     val networkMonitor = NetworkMonitor(
         context = appContext,
+    )
+
+    /*
+     * Notification Infrastructure
+     */
+
+    private val installationStore = InstallationStore(
+        context = appContext,
+    )
+
+    private val installationRepository = InstallationRepository(
+        convexClient = convexClient,
+    )
+
+    val installationCoordinator = InstallationCoordinator(
+        context = appContext,
+        store = installationStore,
+        repository = installationRepository,
     )
 
 
