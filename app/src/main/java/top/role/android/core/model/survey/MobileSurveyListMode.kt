@@ -20,7 +20,7 @@ enum class MobileSurveyListMode(
                 .firstOrNull {
                     it.value == value
                 }
-                ?: Featured
+                ?: Latest
         }
     }
 }

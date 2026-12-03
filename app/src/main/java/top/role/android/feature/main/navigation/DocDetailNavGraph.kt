@@ -14,6 +14,7 @@ import top.role.android.app.navigation.DocDetailRoute
 import top.role.android.app.navigation.EntityDetailRoute
 import top.role.android.core.preferences.DocReadingPreset
 import top.role.android.core.auth.AuthState
+import top.role.android.app.navigation.CreditsRoute
 
 import top.role.android.feature.reading.DocDetailScreen
 import top.role.android.feature.reading.DocDetailViewModel
@@ -217,12 +218,10 @@ fun NavGraphBuilder.docDetailNavGraph(
 
             // Report / Block 不依赖 InteractionState。
 
-            val canReport =
-                currentUserId != null
+            val canReport = currentUserId != null
 
-            val canBlockUser =
-                currentUserId != null &&
-                        currentUserId != detail.userId
+            val canBlockUser = currentUserId != null &&
+                currentUserId != detail.userId
 
             // Interaction Permissions 保持原有逻辑。
 
@@ -232,12 +231,44 @@ fun NavGraphBuilder.docDetailNavGraph(
             val capabilities =
                 interactionState.state?.capabilities
 
-            val canComment =
-                capabilities?.canComment == true
+            // MARK: - Comment Permissions
+
+            val commentsEnabled =
+                interactionConfig?.commentsEnabled == true
 
             val showComments =
-                interactionConfig?.commentsEnabled == true &&
-                        interactionConfig.showComments
+                interactionConfig?.showComments == true
+
+            val canComment =
+                commentsEnabled && capabilities?.canComment == true
+
+            // MARK: - Observe Comments
+
+            LaunchedEffect(
+                publishId,
+                showComments,
+            ) {
+
+                commentViewModel.cancel()
+
+                if (
+                    !publishId.isNullOrBlank() &&
+                    showComments
+                ) {
+
+                    commentViewModel.observeComments()
+                }
+            }
+
+            // MARK: - Reply Permission
+
+            LaunchedEffect(canComment) {
+
+                if (!canComment) {
+
+                    commentViewModel.cancelReply()
+                }
+            }
 
             // MARK: - Screen
 
@@ -324,6 +355,10 @@ fun NavGraphBuilder.docDetailNavGraph(
 
                         onClearRewardResult = {
                             rewardViewModel.clearActionResult()
+                        },
+
+                        onPurchaseCredits = {
+                            navController.navigate(CreditsRoute.route)
                         },
 
                         // MARK: - Comment

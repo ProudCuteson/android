@@ -67,14 +67,17 @@ class TopicListViewModel(
         )
     }
 
+    fun refresh(mode: TopicListMode) {
+        loadSectionInitial(mode = mode)
+    }
+
     fun loadMore(
         mode: TopicListMode,
     ) {
-        val section =
-            sectionState(
-                state = _uiState.value,
-                mode = mode,
-            )
+        val section = sectionState(
+            state = _uiState.value,
+            mode = mode,
+        )
 
         if (
             section.isLoading ||
@@ -84,67 +87,53 @@ class TopicListViewModel(
             return
         }
 
-        val cursor =
-            section.continueCursor
-                ?: return
+        val cursor = section.continueCursor ?: return
+
+        updateSection(
+            mode = mode,
+        ) {
+            it.copy(
+                isLoadingMore = true,
+                errorMessage = null,
+            )
+        }
 
         viewModelScope.launch {
-            updateSection(
+
+            repository.loadPage(
                 mode = mode,
-            ) {
-                it.copy(
-                    isLoadingMore = true,
-                    errorMessage = null,
-                )
-            }
-
-            repository
-                .loadPage(
+                cursor = cursor,
+            )
+            .onSuccess { result ->
+                updateSection(
                     mode = mode,
-                    cursor = cursor,
-                )
-                .onSuccess { result ->
-                    updateSection(
-                        mode = mode,
-                    ) { current ->
-                        current.copy(
-                            items =
-                                mergeById(
-                                    current.items,
-                                    result.page,
-                                ),
-
-                            isLoadingMore = false,
-
-                            isDone =
-                                result.isDone,
-
-                            continueCursor =
-                                result.continueCursor
-                                    .takeIf {
-                                        !result.isDone
-                                    },
-
-                            errorMessage = null,
-                        )
-                    }
+                ) { current ->
+                    current.copy(
+                        items = mergeById(current.items, result.page),
+                        isLoadingMore = false,
+                        isDone = result.isDone,
+                        continueCursor = result.continueCursor
+                            .takeIf {
+                                !result.isDone
+                            },
+                        errorMessage = null,
+                    )
                 }
-                .onFailure { error ->
-                    error.printStackTrace()
+            }
+            .onFailure { error ->
+                error.printStackTrace()
 
-                    updateSection(
-                        mode = mode,
-                    ) {
-                        it.copy(
-                            isLoadingMore = false,
-
-                            errorMessage =
-                                error.message
-                                    ?: "加载更多失败",
-                        )
-                    }
+                updateSection(
+                    mode = mode,
+                ) {
+                    it.copy(
+                        isLoadingMore = false,
+                        errorMessage = "加载更多失败",
+                    )
                 }
+            }
         }
+
     }
 
     private fun loadInitial() {
@@ -152,21 +141,9 @@ class TopicListViewModel(
             _uiState.value =
                 TopicListUiState(
                     isLoading = true,
-
-                    featured =
-                        TopicListSectionState(
-                            isLoading = true,
-                        ),
-
-                    following =
-                        TopicListSectionState(
-                            isLoading = true,
-                        ),
-
-                    latest =
-                        TopicListSectionState(
-                            isLoading = true,
-                        ),
+                    featured = TopicListSectionState(isLoading = true),
+                    following = TopicListSectionState(isLoading = true),
+                    latest = TopicListSectionState(isLoading = true),
                 )
 
             coroutineScope {
@@ -177,9 +154,7 @@ class TopicListViewModel(
                 )
                     .map { mode ->
                         async {
-                            loadSectionResult(
-                                mode = mode,
-                            )
+                            loadSectionResult(mode = mode)
                         }
                     }
                     .awaitAll()
@@ -190,17 +165,17 @@ class TopicListViewModel(
                     isLoading = false,
                 )
             }
+
         }
     }
 
     private fun loadSectionInitial(
         mode: TopicListMode,
     ) {
-        val current =
-            sectionState(
-                state = _uiState.value,
-                mode = mode,
-            )
+        val current = sectionState(
+            state = _uiState.value,
+            mode = mode,
+        )
 
         if (
             current.isLoading ||
@@ -209,15 +184,16 @@ class TopicListViewModel(
             return
         }
 
-        viewModelScope.launch {
-            updateSection(
-                mode = mode,
-            ) {
-                TopicListSectionState(
-                    isLoading = true,
-                )
-            }
+        updateSection(
+            mode = mode,
+        ) {
+            it.copy(
+                isLoading = true,
+                errorMessage = null,
+            )
+        }
 
+        viewModelScope.launch {
             loadSectionResult(
                 mode = mode,
             )
@@ -237,21 +213,14 @@ class TopicListViewModel(
                     mode = mode,
                 ) {
                     it.copy(
-                        items =
-                            result.page,
-
+                        items = result.page,
                         isLoading = false,
                         isLoadingMore = false,
-
-                        isDone =
-                            result.isDone,
-
-                        continueCursor =
-                            result.continueCursor
-                                .takeIf {
-                                    !result.isDone
-                                },
-
+                        isDone = result.isDone,
+                        continueCursor = result.continueCursor
+                            .takeIf {
+                                !result.isDone
+                            },
                         errorMessage = null,
                     )
                 }
@@ -265,12 +234,7 @@ class TopicListViewModel(
                     it.copy(
                         isLoading = false,
                         isLoadingMore = false,
-
-                        errorMessage =
-                            error.message
-                                ?: initialErrorMessage(
-                                    mode = mode,
-                                ),
+                        errorMessage = error.message ?: initialErrorMessage(mode = mode),
                     )
                 }
             }
@@ -357,11 +321,7 @@ class TopicListViewModel(
             return current
         }
 
-        val result =
-            LinkedHashMap<
-                    String,
-                    MobileTopicCard
-                    >()
+        val result = LinkedHashMap<String, MobileTopicCard>()
 
         current.forEach {
             result[it.id] = it

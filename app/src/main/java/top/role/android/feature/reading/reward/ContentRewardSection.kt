@@ -1,25 +1,29 @@
 package top.role.android.feature.reading.reward
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AddCircleOutline
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,13 +39,18 @@ fun ContentRewardSection(
     onConfirmReward: () -> Unit,
     onClearResult: () -> Unit,
     modifier: Modifier = Modifier,
+    onPurchaseCredits: (() -> Unit)? = null,
 ) {
 
-    var showConfirmDialog by remember {
-        mutableStateOf(false)
+    val panel = state.panel
+
+    var confirmationPreset by remember(panel?.publishId) {
+        mutableStateOf<ContentRewardPreset?>(null)
     }
 
-    val panel = state.panel
+    var localErrorMessage by remember(panel?.publishId) {
+        mutableStateOf<String?>(null)
+    }
 
     // MARK: - Loading
 
@@ -50,11 +59,20 @@ fun ContentRewardSection(
         Row(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            horizontalArrangement = Arrangement.Center,
+                .padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+
             CircularProgressIndicator(
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(16.dp),
+                strokeWidth = 2.dp,
+            )
+
+            Text(
+                text = "正在加载打赏信息…",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
@@ -66,10 +84,12 @@ fun ContentRewardSection(
     if (panel == null) {
 
         state.errorMessage?.let { message ->
+
             Text(
                 text = message,
                 color = MaterialTheme.colorScheme.error,
-                modifier = modifier.padding(16.dp),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = modifier.padding(vertical = 8.dp),
             )
         }
 
@@ -82,6 +102,24 @@ fun ContentRewardSection(
         return
     }
 
+    // MARK: - Insufficient Credits
+
+    LaunchedEffect(
+        state.actionResult,
+        onPurchaseCredits,
+    ) {
+
+        if (
+            state.actionResult ==
+            ContentRewardActionResult.INSUFFICIENT_CREDITS &&
+            onPurchaseCredits != null
+        ) {
+
+            onClearResult()
+            onPurchaseCredits()
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -91,292 +129,419 @@ fun ContentRewardSection(
 
         // MARK: - Header
 
-        Text(
-            text = "打赏",
-            style = MaterialTheme.typography.titleMedium,
+        RewardHeader(
+            rewardCount = panel.rewardCount,
         )
-
-        // MARK: - Balance
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-
-            Text(
-                text = "账户余额",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Text(
-                text = formatCredits(panel.balance),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-
-            Text(
-                text = "可用积分",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Text(
-                text = formatCredits(panel.spendableCredits),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
 
         // MARK: - Presets
 
-        if (panel.presets.isNotEmpty()) {
+        val presets = panel.presets.sortedBy {
+            it.sortOrder
+        }
 
-            Text(
-                text = "选择打赏金额",
-                style = MaterialTheme.typography.bodyMedium,
-            )
+        presets.chunked(3).forEach { items ->
 
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 180.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement =
+                    Arrangement.spacedBy(8.dp),
             ) {
 
-                items(
-                    items = panel.presets.sortedBy {
-                        it.sortOrder
-                    },
-                    key = {
-                        it.key
-                    },
-                ) { preset ->
+                items.forEach { preset ->
 
-                    val selected =
-                        state.selectedPresetKey == preset.key
+                    RewardPresetCard(
+                        preset = preset,
+                        enabled = state.canReward,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
 
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(
-                                enabled = state.canReward,
+                            onClearResult()
+                            localErrorMessage = null
+
+                            if (
+                                panel.spendableCredits <
+                                preset.amountC
                             ) {
-                                onSelectPreset(preset.key)
-                            },
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (selected) {
-                                MaterialTheme.colorScheme
-                                    .secondaryContainer
+
+                                if (onPurchaseCredits != null) {
+                                    onPurchaseCredits()
+                                } else {
+                                    localErrorMessage =
+                                        "可用 Credits 不足。"
+                                }
+
                             } else {
-                                MaterialTheme.colorScheme
-                                    .surfaceContainer
-                            },
-                        ),
-                    ) {
 
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
+                                onSelectPreset(preset.key)
+                                confirmationPreset = preset
+                            }
+                        },
+                    )
+                }
 
-                            Text(
-                                text = preset.label,
-                                style = MaterialTheme.typography.titleMedium,
-                            )
+                repeat(3 - items.size) {
 
-                            Text(
-                                text = "${formatCredits(preset.amountC)} 积分",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme
-                                    .onSurfaceVariant,
-                            )
-                        }
-                    }
+                    androidx.compose.foundation.layout.Spacer(
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }
 
-        // MARK: - Error
+        // MARK: - Balance
 
-        state.errorMessage?.let { message ->
+        RewardBalanceRow(
+            spendableCredits = panel.spendableCredits,
+            isSending = state.isSending,
+            onPurchaseCredits = onPurchaseCredits,
+        )
 
-            Text(
-                text = message,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-
-        // MARK: - Action
+        // MARK: - Unavailable
 
         if (!panel.canReward) {
 
             Text(
                 text = "当前暂不可打赏。",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
-            )
-
-        } else if (!state.hasSufficientCredits &&
-            state.selectedPresetKey != null
-        ) {
-
-            Text(
-                text = "可用积分不足，请选择其他档位。",
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
             )
         }
 
-        Button(
-            onClick = {
-                showConfirmDialog = true
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = state.canReward &&
-                    state.hasSufficientCredits &&
-                    !state.isSending,
+        // MARK: - Success
+
+        if (
+            state.actionResult ==
+            ContentRewardActionResult.SUCCESS
         ) {
 
-            if (state.isSending) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                )
-            } else {
-                Text("确认打赏")
-            }
+            RewardSuccessMessage(
+                onDismiss = onClearResult,
+            )
         }
 
-        // MARK: - Summary
+        // MARK: - Error
 
-        Text(
-            text = "已收到 ${formatCredits(panel.rewardAmountC)} 积分 · ${panel.rewardCount.toInt()} 次打赏",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        val errorMessage =
+            localErrorMessage ?: state.errorMessage
+
+        if (
+            errorMessage != null &&
+            !(
+                    state.actionResult ==
+                            ContentRewardActionResult.INSUFFICIENT_CREDITS &&
+                            onPurchaseCredits != null
+                    )
+        ) {
+
+            RewardErrorMessage(
+                message = errorMessage,
+                onDismiss = {
+                    localErrorMessage = null
+                    onClearResult()
+                },
+            )
+        }
     }
 
     // MARK: - Confirm Dialog
 
-    if (showConfirmDialog) {
+    confirmationPreset?.let { preset ->
 
         AlertDialog(
             onDismissRequest = {
-                if (!state.isSending) {
-                    showConfirmDialog = false
-                }
+                confirmationPreset = null
             },
-
             title = {
-                Text("确认打赏")
+                Text("确认支持")
             },
-
             text = {
+
                 Text(
-                    "确定向作者打赏 ${state.selectedPreset?.label ?: ""} 吗？",
+                    "你将消耗 ${formatCredits(preset.amountC)} " +
+                            "Credits，向作者送出「${preset.label}」。",
                 )
             },
-
             confirmButton = {
 
                 TextButton(
                     onClick = {
-                        showConfirmDialog = false
+
+                        confirmationPreset = null
+
                         onConfirmReward()
                     },
-                    enabled = !state.isSending,
+                    enabled =
+                        state.canReward &&
+                                state.selectedPreset?.key == preset.key &&
+                                state.selectedPreset?.amountC == preset.amountC,
                 ) {
-                    Text("确认")
+                    Text("确认支持")
                 }
             },
-
             dismissButton = {
 
                 TextButton(
                     onClick = {
-                        showConfirmDialog = false
+                        confirmationPreset = null
                     },
-                    enabled = !state.isSending,
                 ) {
                     Text("取消")
                 }
             },
         )
     }
+}
 
-    // MARK: - Result Dialog
+// MARK: - Header
 
-    when (state.actionResult) {
+@Composable
+private fun RewardHeader(
+    rewardCount: Double,
+) {
 
-        ContentRewardActionResult.SUCCESS -> {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
 
-            AlertDialog(
-                onDismissRequest = onClearResult,
-                title = {
-                    Text("打赏成功")
-                },
-                text = {
-                    Text("感谢你的支持！")
-                },
-                confirmButton = {
-                    TextButton(onClick = onClearResult) {
-                        Text("完成")
-                    }
-                },
+        Icon(
+            imageVector = Icons.Outlined.FavoriteBorder,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+
+        Text(
+            text = "支持创作者",
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.weight(1f),
+        )
+
+        if (rewardCount > 0) {
+
+            Text(
+                text = formatCredits(rewardCount),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
 
-        ContentRewardActionResult.INSUFFICIENT_CREDITS -> {
+// MARK: - Preset Card
 
-            AlertDialog(
-                onDismissRequest = onClearResult,
-                title = {
-                    Text("积分不足")
+@Composable
+private fun RewardPresetCard(
+    preset: ContentRewardPreset,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+
+    Card(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        shape = RoundedCornerShape(10.dp),
+        colors = CardDefaults.cardColors(
+            containerColor =
+                MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant,
+        ),
+    ) {
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+
+            Icon(
+                imageVector = Icons.Outlined.FavoriteBorder,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+
+            Text(
+                text = preset.label,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+            )
+
+            Row(
+                horizontalArrangement =
+                    Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+
+                Text(
+                    text = formatCredits(preset.amountC),
+                    style = MaterialTheme.typography.labelLarge,
+                    color =
+                        MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Text(
+                    text = "Credits",
+                    style = MaterialTheme.typography.labelSmall,
+                    color =
+                        MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+// MARK: - Balance
+
+@Composable
+private fun RewardBalanceRow(
+    spendableCredits: Double,
+    isSending: Boolean,
+    onPurchaseCredits: (() -> Unit)?,
+) {
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+
+        Text(
+            text = "可用",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Text(
+            text = formatCredits(spendableCredits),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+
+        androidx.compose.foundation.layout.Spacer(
+            modifier = Modifier.weight(1f),
+        )
+
+        if (isSending) {
+
+            CircularProgressIndicator(
+                modifier = Modifier.size(14.dp),
+                strokeWidth = 2.dp,
+            )
+
+            Text(
+                text = "正在处理…",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+        } else {
+
+            TextButton(
+                onClick = {
+                    onPurchaseCredits?.invoke()
                 },
-                text = {
-                    Text(
-                        state.errorMessage ?: "当前可用积分不足。",
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = onClearResult) {
-                        Text("知道了")
-                    }
-                },
+                enabled = onPurchaseCredits != null,
+            ) {
+
+                Icon(
+                    imageVector = Icons.Outlined.AddCircleOutline,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+
+                Text(
+                    text = "获取 Credits",
+                    modifier = Modifier.padding(start = 4.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+    }
+}
+
+// MARK: - Success
+
+@Composable
+private fun RewardSuccessMessage(
+    onDismiss: () -> Unit,
+) {
+
+    val color = MaterialTheme.colorScheme.primary
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+
+        Icon(
+            imageVector = Icons.Outlined.CheckCircle,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+            tint = color,
+        )
+
+        Text(
+            text = "支持成功，感谢你的支持！",
+            style = MaterialTheme.typography.bodySmall,
+            color = color,
+            modifier = Modifier.weight(1f),
+        )
+
+        IconButton(
+            onClick = onDismiss,
+        ) {
+
+            Icon(
+                imageVector = Icons.Outlined.Close,
+                contentDescription = "关闭成功提示",
+                modifier = Modifier.size(16.dp),
+                tint = color,
             )
         }
+    }
+}
 
-        ContentRewardActionResult.UNAVAILABLE,
-        ContentRewardActionResult.FAILED -> {
+// MARK: - Error
 
-            AlertDialog(
-                onDismissRequest = onClearResult,
-                title = {
-                    Text("打赏未完成")
-                },
-                text = {
-                    Text(
-                        state.errorMessage ?: "请稍后重试。",
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = onClearResult) {
-                        Text("知道了")
-                    }
-                },
+@Composable
+private fun RewardErrorMessage(
+    message: String,
+    onDismiss: () -> Unit,
+) {
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.weight(1f),
+        )
+
+        IconButton(
+            onClick = onDismiss,
+        ) {
+
+            Icon(
+                imageVector = Icons.Outlined.Close,
+                contentDescription = "关闭错误提示",
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-
-        null -> Unit
     }
 }
 
@@ -385,6 +550,7 @@ fun ContentRewardSection(
 private fun formatCredits(
     value: Double,
 ): String {
+
     return if (value % 1.0 == 0.0) {
         value.toLong().toString()
     } else {

@@ -8,8 +8,7 @@ object BountyListRoute {
     const val route = "bounty/list/{$modeArg}"
 
     fun create(
-        mode:
-        MobileBountyListMode,
+        mode: MobileBountyListMode,
     ): String {
         return "bounty/list/${mode.value}"
     }

@@ -30,6 +30,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 
 import top.role.android.core.auth.AuthState
 import top.role.android.core.model.survey.MobileSurveyItem
@@ -101,6 +106,7 @@ fun SurveyDetailScreen(
 
 
 // MARK: Survey Detail Content
+// MARK: - Survey Detail Content
 
 @Composable
 private fun SurveyDetailContent(
@@ -110,7 +116,9 @@ private fun SurveyDetailContent(
     onNext: () -> Unit,
     onSubmit: () -> Unit,
 ) {
+
     val detail = state.detail ?: return
+
     val groups = state.groups
 
     val groupIndex = state.currentGroupIndex.coerceIn(
@@ -120,110 +128,237 @@ private fun SurveyDetailContent(
 
     val currentGroup = groups.getOrNull(groupIndex)
 
-    val isLastGroup = groups.isEmpty() ||
-            groupIndex >= groups.lastIndex
+    val isLastGroup =
+        groups.isEmpty() ||
+                groupIndex >= groups.lastIndex
+
+    val scrollState = rememberScrollState()
+
+    val focusManager = LocalFocusManager.current
+
+    val keyboardController =
+        LocalSoftwareKeyboardController.current
+
+    // MARK: - Group Navigation
+
+    LaunchedEffect(groupIndex) {
+        scrollState.scrollTo(0)
+    }
+
+    val dismissKeyboard: () -> Unit = {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(
-                horizontal = 16.dp,
-                vertical = 16.dp,
-            ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .imePadding(),
     ) {
-        Text(
-            text = detail.title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold,
-        )
 
-        if (detail.description.isNotBlank()) {
+        // MARK: - Scrollable Content
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(scrollState)
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = 16.dp,
+                ),
+
+            verticalArrangement =
+                Arrangement.spacedBy(16.dp),
+        ) {
+
+            // MARK: - Title
+
             Text(
-                text = detail.description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        if (groups.size > 1 && currentGroup != null) {
-            Text(
-                text = "第 ${groupIndex + 1} / ${groups.size} 组",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                text = detail.title,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
             )
 
-            if (currentGroup.title.isNotBlank()) {
+            // MARK: - Description
+
+            if (detail.description.isNotBlank()) {
+
                 Text(
-                    text = currentGroup.title,
-                    style = MaterialTheme.typography.titleSmall,
+                    text = detail.description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            // MARK: - Group Progress
+
+            if (
+                groups.size > 1 &&
+                currentGroup != null
+            ) {
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement =
+                        Arrangement.spacedBy(8.dp),
+                ) {
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement =
+                            Arrangement.SpaceBetween,
+                        verticalAlignment =
+                            Alignment.CenterVertically,
+                    ) {
+
+                        Text(
+                            text = "第 ${groupIndex + 1} / ${groups.size} 组",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+
+                        Text(
+                            text = "${(groupIndex + 1) * 100 / groups.size}%",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    LinearProgressIndicator(
+                        progress = {
+                            (groupIndex + 1).toFloat() /
+                                    groups.size.toFloat()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                if (currentGroup.title.isNotBlank()) {
+
+                    Text(
+                        text = currentGroup.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+            }
+
+            HorizontalDivider()
+
+            // MARK: - Questions
+
+            val items =
+                currentGroup?.items ?: emptyList()
+
+            items.forEach { item ->
+
+                SurveyItemContent(
+                    item = item,
+                    answer = item.fieldId?.let {
+                        state.answers[it]
+                    },
+                    onAnswerChange = onAnswerChange,
                 )
             }
         }
 
-        HorizontalDivider()
+        // MARK: - Bottom Actions
 
-        val items = currentGroup?.items ?: emptyList()
+        HorizontalDivider(
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
 
-        items.forEach { item ->
-            SurveyItemContent(
-                item = item,
-                answer = item.fieldId?.let {
-                    state.answers[it]
-                },
-                onAnswerChange = onAnswerChange,
-            )
-        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = 8.dp,
+                ),
 
-        if (!state.errorMessage.isNullOrBlank()) {
-            Text(
-                text = state.errorMessage ?: "",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement =
+                Arrangement.spacedBy(8.dp),
         ) {
-            if (groupIndex > 0) {
-                TextButton(
-                    onClick = onPrevious,
-                ) {
-                    Text("上一组")
-                }
-            } else {
-                Text("")
-            }
 
-            if (!isLastGroup) {
-                Button(
-                    onClick = onNext,
-                ) {
-                    Text("下一组")
-                }
-            } else {
-                Button(
-                    enabled = !state.submitting,
-                    onClick = onSubmit,
-                ) {
+            // MARK: - Error
+
+            state.errorMessage
+                ?.takeIf { it.isNotBlank() }
+                ?.let { message ->
+
                     Text(
-                        if (state.submitting) {
-                            "提交中..."
-                        } else {
-                            "提交"
-                        }
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
                     )
+                }
+
+            // MARK: - Navigation Buttons
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement =
+                    Arrangement.SpaceBetween,
+                verticalAlignment =
+                    Alignment.CenterVertically,
+            ) {
+
+                if (groupIndex > 0) {
+
+                    TextButton(
+                        enabled = !state.submitting,
+                        onClick = {
+                            dismissKeyboard()
+                            onPrevious()
+                        },
+                    ) {
+
+                        Text("上一组")
+                    }
+
+                } else {
+
+                    Text("")
+                }
+
+                if (!isLastGroup) {
+
+                    Button(
+                        enabled = !state.submitting,
+                        onClick = {
+                            dismissKeyboard()
+                            onNext()
+                        },
+                    ) {
+
+                        Text("下一组")
+                    }
+
+                } else {
+
+                    Button(
+                        enabled = !state.submitting,
+                        onClick = {
+                            dismissKeyboard()
+                            onSubmit()
+                        },
+                    ) {
+
+                        Text(
+                            if (state.submitting) {
+                                "提交中..."
+                            } else {
+                                "提交"
+                            }
+                        )
+                    }
                 }
             }
         }
     }
 }
-
 
 // MARK: Survey Item
 

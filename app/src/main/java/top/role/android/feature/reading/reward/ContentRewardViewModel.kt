@@ -143,18 +143,12 @@ class ContentRewardViewModel(
                                     current.copy(
                                         panel = panel,
                                         isLoading = false,
-                                        selectedPresetKey =
-                                            current.selectedPresetKey
-                                                ?.takeIf { key ->
-                                                    panel.presets.any {
-                                                        it.key == key
-                                                    }
+                                        selectedPresetKey = current.selectedPresetKey
+                                            ?.takeIf { key ->
+                                                panel.presets.any {
+                                                    it.key == key
                                                 }
-                                                ?: panel.presets
-                                                    .minByOrNull {
-                                                        it.sortOrder
-                                                    }
-                                                    ?.key,
+                                            },
                                         errorMessage = null,
                                     )
                                 }

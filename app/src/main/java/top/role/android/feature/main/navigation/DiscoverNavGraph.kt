@@ -242,7 +242,6 @@ fun NavGraphBuilder.discoverNavGraph(
             onLoadMore = { mode ->
                 topicListViewModel.loadMore(mode = mode)
             },
-            onRetry = topicListViewModel::retry,
             onRetrySection = { mode ->
                 topicListViewModel.retrySection(mode = mode)
             },
@@ -292,7 +291,9 @@ fun NavGraphBuilder.discoverNavGraph(
             onLoadMore = { type ->
                 contentListViewModel.loadMore(contentType = type)
             },
-            onRetry = contentListViewModel::retry,
+            onRefresh = { contentType ->
+                contentListViewModel.refresh(contentType)
+            },
         )
     }
 

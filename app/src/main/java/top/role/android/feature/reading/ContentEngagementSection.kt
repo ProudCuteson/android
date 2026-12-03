@@ -73,6 +73,7 @@ fun ContentEngagementSection(
     onSelectPreset: (String) -> Unit,
     onConfirmReward: () -> Unit,
     onClearRewardResult: () -> Unit,
+    onPurchaseCredits: (() -> Unit)? = null,
 
     // MARK: - Comment
 
@@ -142,18 +143,18 @@ fun ContentEngagementSection(
             onSelectPreset = onSelectPreset,
             onConfirmReward = onConfirmReward,
             onClearResult = onClearRewardResult,
+            onPurchaseCredits = onPurchaseCredits,
         )
 
         // MARK: - Third Row: Comment
 
-        if (showComments) {
+        if (canComment || showComments) {
 
             ContentCommentSection(
                 state = commentState,
-                commentCount = interactionState.state
-                    ?.summary
-                    ?.commentCount,
+                commentCount = interactionState.state?.summary?.commentCount,
                 canComment = canComment,
+                showComments = showComments,
                 onInputChange = onCommentInputChange,
                 onSubmit = onSubmitComment,
                 onReply = onReply,
@@ -163,6 +164,7 @@ fun ContentEngagementSection(
                 onClearError = onClearCommentError,
             )
         }
+
     }
 
     // MARK: - Report Sheet

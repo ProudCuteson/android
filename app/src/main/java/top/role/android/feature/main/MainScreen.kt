@@ -363,7 +363,7 @@ fun MainScreen(
 
             bottomBar = {
                 if (
-                    shellState.showTopBar &&
+                    shellState.showBottomBar &&
                     !immersiveReadingState.isActive
                 ) {
                     MainBottomBar(

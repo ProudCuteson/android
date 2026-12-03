@@ -49,10 +49,6 @@ class ContentCommentViewModel(
     val uiState: StateFlow<ContentCommentUiState> =
         _uiState.asStateFlow()
 
-    init {
-        observeComments()
-    }
-
     private var commentListJob: Job? = null
 
     private var submitJob: Job? = null
@@ -65,10 +61,15 @@ class ContentCommentViewModel(
 
     fun observeComments() {
 
-        commentListJob?.cancel()
+        if (commentListJob?.isActive == true) {
+            return
+        }
 
         _uiState.update {
-            it.copy(isLoading = true)
+            it.copy(
+                isLoading = true,
+                errorMessage = null,
+            )
         }
 
         commentListJob = viewModelScope.launch {
@@ -149,7 +150,11 @@ class ContentCommentViewModel(
 
     fun replyTo(comment: ContentCommentItem) {
 
-        if (comment.hidden || comment.kind != ContentCommentKind.user) {
+        if (
+            _uiState.value.isSubmitting ||
+            comment.hidden ||
+            comment.kind != ContentCommentKind.user
+        ) {
             return
         }
 
@@ -162,6 +167,10 @@ class ContentCommentViewModel(
     }
 
     fun cancelReply() {
+
+        if (_uiState.value.isSubmitting) {
+            return
+        }
 
         _uiState.update {
             it.copy(replyingTo = null)
@@ -385,12 +394,15 @@ class ContentCommentViewModel(
     }
 
     fun cancel() {
+
         commentListJob?.cancel()
         commentListJob = null
 
         _uiState.update {
             it.copy(
+                comments = emptyList(),
                 isLoading = false,
+                replyingTo = null,
             )
         }
     }

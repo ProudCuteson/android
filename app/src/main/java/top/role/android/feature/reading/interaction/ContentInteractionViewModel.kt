@@ -16,14 +16,10 @@ import kotlinx.coroutines.launch
 // MARK: - UI State
 
 data class ContentInteractionUiState(
-
     val state: ContentInteractionState? = null,
-
     val isLoading: Boolean = true,
-
     val isLiking: Boolean = false,
     val isRating: Boolean = false,
-
     val errorMessage: String? = null,
 ) {
 
@@ -34,28 +30,36 @@ data class ContentInteractionUiState(
             val config = state?.context?.interaction
                 ?: return false
 
-            return config.likesEnabled && config.showLikes
+            return config.likesEnabled || config.showLikes
         }
+
+    val showsLikeCount: Boolean
+        get() = state?.context?.interaction?.showLikes == true
 
     val showsRatings: Boolean
         get() {
             val config = state?.context?.interaction
                 ?: return false
 
-            return config.ratingsEnabled && config.showRatings
+            return config.ratingsEnabled || config.showRatings
         }
+
+    val showsRatingStats: Boolean
+        get() = state?.context?.interaction?.showRatings == true
 
     // MARK: - Capabilities
 
     val canLike: Boolean
         get() {
-            return state?.capabilities?.canLike == true &&
+            return state?.context?.interaction?.likesEnabled == true &&
+                    state.capabilities.canLike &&
                     !isLiking
         }
 
     val canRate: Boolean
         get() {
-            return state?.capabilities?.canRate == true &&
+            return state?.context?.interaction?.ratingsEnabled == true &&
+                    state.capabilities.canRate &&
                     !isRating
         }
 

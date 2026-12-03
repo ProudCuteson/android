@@ -12,7 +12,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.key
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -73,6 +81,9 @@ fun MarketListScreen(
     }
 }
 
+// MARK: - Market List Content
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MarketListContent(
     state: MarketListUiState,
@@ -81,149 +92,324 @@ private fun MarketListContent(
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    LazyColumn(
+
+    Column(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            horizontal = 16.dp,
-            vertical = 12.dp,
-        ),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(key = "market-mode-tabs") {
-            MarketModeTabs(
-                selectedMode = state.mode,
-                onModeChange = onModeChange,
-            )
-        }
 
-        if (state.items.isEmpty()) {
-            item(key = "market-empty") {
-                Text(
-                    text = when (state.mode) {
-                        MobileMarketListMode.Featured -> "暂无推荐单品"
-                        MobileMarketListMode.Latest -> "暂无最新单品"
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 32.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else {
-            items(
-                items = state.items,
-                key = { it.id },
-            ) { item ->
-                MarketListCard(
-                    item = item,
-                    onClick = {
-                        onMarketClick(item.id)
-                    },
-                )
-            }
-        }
+        // MARK: - Tabs
 
-        if (!state.errorMessage.isNullOrBlank() && state.items.isNotEmpty()) {
-            item(key = "market-error-more") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+        MarketModeTabs(
+            selectedMode = state.mode,
+            onModeChange = onModeChange,
+        )
+
+        // MARK: - Refresh Container
+
+        PullToRefreshBox(
+            isRefreshing =
+                state.loading && state.items.isNotEmpty(),
+
+            onRefresh = {
+
+                if (
+                    !state.loading &&
+                    !state.loadingMore
                 ) {
-                    Text(
-                        text = state.errorMessage,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-
-                    Button(
-                        modifier = Modifier.padding(top = 8.dp),
-                        onClick = onRetry,
-                    ) {
-                        Text("重试")
-                    }
+                    onRetry()
                 }
-            }
-        }
+            },
 
-        if (state.loadingMore) {
-            item(key = "market-loading-more") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 20.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
-        } else if (
-            !state.isDone &&
-            state.continueCursor.isNotBlank()
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
         ) {
-            item(key = "market-load-more") {
-                Button(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = onLoadMore,
+
+            key(state.mode) {
+
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 12.dp,
+                        bottom = 24.dp,
+                    ),
+
+                    verticalArrangement =
+                        Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("加载更多")
+
+                    when {
+
+                        // MARK: - Loading
+
+                        state.loading &&
+                                state.items.isEmpty() -> {
+
+                            item(
+                                key = "market-loading",
+                            ) {
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .fillParentMaxHeight(0.6f),
+
+                                    contentAlignment = Alignment.Center,
+                                ) {
+
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(28.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        // MARK: - Error
+
+                        state.errorMessage != null &&
+                                state.items.isEmpty() -> {
+
+                            item(
+                                key = "market-error",
+                            ) {
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .fillParentMaxHeight(0.6f),
+
+                                    contentAlignment = Alignment.Center,
+                                ) {
+
+                                    MarketErrorContent(
+                                        message = state.errorMessage,
+                                        onRetry = onRetry,
+                                    )
+                                }
+                            }
+                        }
+
+                        // MARK: - Empty
+
+                        state.items.isEmpty() -> {
+
+                            item(
+                                key = "market-empty",
+                            ) {
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .fillParentMaxHeight(0.6f),
+
+                                    contentAlignment = Alignment.Center,
+                                ) {
+
+                                    Text(
+                                        text = when (state.mode) {
+
+                                            MobileMarketListMode.Featured ->
+                                                "暂无推荐单品"
+
+                                            MobileMarketListMode.Latest ->
+                                                "暂无最新单品"
+                                        },
+
+                                        style = MaterialTheme
+                                            .typography.bodyMedium,
+
+                                        color = MaterialTheme
+                                            .colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+
+                        // MARK: - Items
+
+                        else -> {
+
+                            items(
+                                items = state.items,
+                                key = { it.id },
+                            ) { item ->
+
+                                MarketListCard(
+                                    item = item,
+                                    onClick = {
+                                        onMarketClick(item.id)
+                                    },
+                                )
+                            }
+                        }
+                    }
+
+                    // MARK: - Pagination Footer
+
+                    if (
+                        state.items.isNotEmpty() ||
+                        (
+                                !state.loading &&
+                                        state.errorMessage == null &&
+                                        !state.isDone &&
+                                        state.continueCursor.isNotBlank()
+                                )
+                    ) {
+
+                        item(
+                            key = "market-footer",
+                        ) {
+
+                            MarketListFooter(
+                                state = state,
+                                onLoadMore = onLoadMore,
+                                onRetry = onRetry,
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 }
 
+// MARK: - Tabs
+
+private val marketTabs = listOf(
+    MobileMarketListMode.Featured,
+    MobileMarketListMode.Latest,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MarketModeTabs(
     selectedMode: MobileMarketListMode,
     onModeChange: (MobileMarketListMode) -> Unit,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        MarketModeTab(
-            text = "推荐",
-            selected = selectedMode == MobileMarketListMode.Featured,
-            onClick = {
-                onModeChange(MobileMarketListMode.Featured)
-            },
-        )
 
-        MarketModeTab(
-            text = "最新",
-            selected = selectedMode == MobileMarketListMode.Latest,
-            onClick = {
-                onModeChange(MobileMarketListMode.Latest)
-            },
-        )
+    val selectedTabIndex =
+        marketTabs.indexOf(selectedMode)
+
+    PrimaryTabRow(
+        selectedTabIndex = selectedTabIndex,
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+
+        marketTabs.forEach { mode ->
+
+            Tab(
+                selected = selectedMode == mode,
+
+                onClick = {
+
+                    if (selectedMode != mode) {
+                        onModeChange(mode)
+                    }
+                },
+
+                text = {
+
+                    Text(
+                        text = when (mode) {
+
+                            MobileMarketListMode.Featured ->
+                                "推荐"
+
+                            MobileMarketListMode.Latest ->
+                                "最新"
+                        },
+
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                },
+            )
+        }
     }
 }
 
-@Composable
-private fun MarketModeTab(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Text(
-        text = text,
-        modifier = Modifier
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = if (selected) {
-            FontWeight.SemiBold
-        } else {
-            FontWeight.Normal
-        },
-        color = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-    )
-}
+// MARK: - Pagination Footer
 
+@Composable
+private fun MarketListFooter(
+    state: MarketListUiState,
+    onLoadMore: () -> Unit,
+    onRetry: () -> Unit,
+) {
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+
+        horizontalAlignment = Alignment.CenterHorizontally,
+
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+
+        when {
+
+            state.loading -> Unit
+
+            state.loadingMore -> {
+
+                CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp),
+                    strokeWidth = 2.dp,
+                )
+
+                Text(
+                    text = "正在加载…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            state.errorMessage != null -> {
+
+                Text(
+                    text = state.errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+
+                TextButton(
+                    onClick = onRetry,
+                ) {
+
+                    Text("重试")
+                }
+            }
+
+            !state.isDone &&
+                    state.continueCursor.isNotBlank() -> {
+
+                TextButton(
+                    onClick = onLoadMore,
+                ) {
+
+                    Text(
+                        text = "加载更多",
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+
+            state.isDone &&
+                    state.items.isNotEmpty() -> {
+
+                Text(
+                    text = "没有更多了",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun MarketListCard(
@@ -290,10 +476,11 @@ private fun MarketListCard(
                     )
 
                     if (item.featured) {
-                        Text(
-                            text = "推荐",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
+                        Icon(
+                            imageVector = Icons.Filled.Star,
+                            contentDescription = "平台推荐",
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
@@ -302,41 +489,35 @@ private fun MarketListCard(
     }
 }
 
-
-@Composable
-private fun MarketLoadingContent() {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        CircularProgressIndicator()
-    }
-}
-
+// MARK: - Error
 
 @Composable
 private fun MarketErrorContent(
     message: String,
     onRetry: () -> Unit,
 ) {
+
     Column(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .padding(24.dp),
+
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+
         Text(
             text = message,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
         )
 
-        Button(
-            modifier = Modifier.padding(top = 16.dp),
+        TextButton(
             onClick = onRetry,
         ) {
-            Text("重试")
+
+            Text("点击重试")
         }
     }
 }

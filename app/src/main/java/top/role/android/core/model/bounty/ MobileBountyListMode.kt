@@ -20,7 +20,7 @@ enum class MobileBountyListMode(
                 .firstOrNull {
                     it.value == value
                 }
-                ?: Featured
+                ?: Latest
         }
     }
 }

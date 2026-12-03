@@ -14,7 +14,7 @@ import top.role.android.core.model.engage.MobileBountyCard
 
 
 data class BountyListUiState(
-    val mode: MobileBountyListMode = MobileBountyListMode.Featured,
+    val mode: MobileBountyListMode = MobileBountyListMode.Latest,
     val items: List<MobileBountyCard> = emptyList(),
     val loading: Boolean = false,
     val loadingMore: Boolean = false,

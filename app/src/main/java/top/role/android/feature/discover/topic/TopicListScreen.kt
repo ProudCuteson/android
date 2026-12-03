@@ -1,584 +1,484 @@
 package top.role.android.feature.discover.topic
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import top.role.android.core.model.topic.MobileTopicCard
 import top.role.android.core.model.topic.TopicListMode
 import top.role.android.feature.discover.components.TopicCard
 
+// MARK: - Tabs
+
+private val topicTabs = listOf(
+    TopicListMode.Featured,
+    TopicListMode.Following,
+    TopicListMode.Latest,
+)
+
+// MARK: - Screen
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TopicListScreen(
     state: TopicListUiState,
     onTopicClick: (MobileTopicCard) -> Unit,
     onLoadMore: (TopicListMode) -> Unit,
-    onRetry: () -> Unit,
     onRetrySection: (TopicListMode) -> Unit,
 ) {
-    val hasAnyItems =
-        state.featured.items.isNotEmpty() ||
-                state.following.items.isNotEmpty() ||
-                state.latest.items.isNotEmpty()
 
-    val allFailed =
-        !state.isLoading &&
-                !hasAnyItems &&
-                state.featured.errorMessage != null &&
-                state.following.errorMessage != null &&
-                state.latest.errorMessage != null
-
-    when {
-        state.isLoading &&
-                !hasAnyItems -> {
-            TopicListLoading()
-        }
-
-        allFailed -> {
-            TopicListError(
-                onRetry = onRetry,
-            )
-        }
-
-        else -> {
-            TopicListContent(
-                state = state,
-                onTopicClick = onTopicClick,
-                onLoadMore = onLoadMore,
-                onRetrySection = onRetrySection,
-            )
-        }
+    var selectedTabIndex by rememberSaveable {
+        mutableIntStateOf(
+            topicTabs.indexOf(TopicListMode.Latest)
+        )
     }
-}
 
-@Composable
-private fun TopicListContent(
-    state: TopicListUiState,
-    onTopicClick: (MobileTopicCard) -> Unit,
-    onLoadMore: (TopicListMode) -> Unit,
-    onRetrySection: (TopicListMode) -> Unit,
-) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(
-                horizontal = 16.dp,
-            ),
+    // MARK: - Independent Scroll States
 
-        verticalArrangement =
-            Arrangement.spacedBy(10.dp),
+    val featuredListState = rememberLazyListState()
+
+    val followingListState = rememberLazyListState()
+
+    val latestListState = rememberLazyListState()
+
+    val mode = topicTabs[selectedTabIndex]
+
+    val section = when (mode) {
+        TopicListMode.Featured -> state.featured
+        TopicListMode.Following -> state.following
+        TopicListMode.Latest -> state.latest
+    }
+
+    val listState = when (mode) {
+        TopicListMode.Featured -> featuredListState
+        TopicListMode.Following -> followingListState
+        TopicListMode.Latest -> latestListState
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
     ) {
-        item(
-            key =
-                "topic-section-featured-title"
+
+        // MARK: - Tab Bar
+
+        PrimaryTabRow(
+            selectedTabIndex = selectedTabIndex,
+            containerColor = MaterialTheme.colorScheme.surface,
         ) {
-            TopicSectionHeader(
-                title = "推荐话题",
-            )
+
+            topicTabs.forEachIndexed { index, item ->
+
+                Tab(
+                    selected = selectedTabIndex == index,
+                    onClick = {
+                        selectedTabIndex = index
+                    },
+                    text = {
+                        Text(
+                            text = topicTabTitle(item),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                    },
+                )
+            }
         }
 
-        topicSectionItems(
-            mode =
-                TopicListMode.Featured,
+        // MARK: - Current Section
 
-            section =
-                state.featured,
-
-            emptyText =
-                "暂无推荐话题",
-
-            onTopicClick =
-                onTopicClick,
-
-            onLoadMore =
-                onLoadMore,
-
-            onRetrySection =
-                onRetrySection,
+        TopicTabContent(
+            mode = mode,
+            section = section,
+            listState = listState,
+            onTopicClick = onTopicClick,
+            onLoadMore = {
+                onLoadMore(mode)
+            },
+            onRefresh = {
+                onRetrySection(mode)
+            },
+            modifier = Modifier.weight(1f),
         )
-
-        item(
-            key =
-                "topic-section-following-spacer"
-        ) {
-            Spacer(
-                modifier =
-                    Modifier.height(12.dp),
-            )
-        }
-
-        item(
-            key =
-                "topic-section-following-title"
-        ) {
-            TopicSectionHeader(
-                title = "我关注的话题",
-            )
-        }
-
-        topicSectionItems(
-            mode =
-                TopicListMode.Following,
-
-            section =
-                state.following,
-
-            emptyText =
-                "暂无关注话题",
-
-            onTopicClick =
-                onTopicClick,
-
-            onLoadMore =
-                onLoadMore,
-
-            onRetrySection =
-                onRetrySection,
-        )
-
-        item(
-            key =
-                "topic-section-latest-spacer"
-        ) {
-            Spacer(
-                modifier =
-                    Modifier.height(12.dp),
-            )
-        }
-
-        item(
-            key =
-                "topic-section-latest-title"
-        ) {
-            TopicSectionHeader(
-                title = "最新话题",
-            )
-        }
-
-        topicSectionItems(
-            mode =
-                TopicListMode.Latest,
-
-            section =
-                state.latest,
-
-            emptyText =
-                "暂无最新话题",
-
-            onTopicClick =
-                onTopicClick,
-
-            onLoadMore =
-                onLoadMore,
-
-            onRetrySection =
-                onRetrySection,
-        )
-
-        item(
-            key =
-                "topic-list-bottom-space"
-        ) {
-            Spacer(
-                modifier =
-                    Modifier.height(16.dp),
-            )
-        }
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope
-        .topicSectionItems(
+// MARK: - Tab Content
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TopicTabContent(
     mode: TopicListMode,
     section: TopicListSectionState,
-    emptyText: String,
+    listState: LazyListState,
     onTopicClick: (MobileTopicCard) -> Unit,
-    onLoadMore: (TopicListMode) -> Unit,
-    onRetrySection: (TopicListMode) -> Unit,
+    onLoadMore: () -> Unit,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    items(
-        items = section.items,
 
-        key = {
-            "${mode.value}:${it.id}"
-        },
-    ) { item ->
-        TopicCard(
-            item = item,
+    // MARK: - Pagination
 
-            onClick = {
-                onTopicClick(item)
-            },
-        )
-    }
+    val isNearBottom by remember(listState) {
 
-    if (
-        section.isLoading &&
-        section.items.isEmpty()
-    ) {
-        item(
-            key =
-                "topic-${mode.value}-loading"
-        ) {
-            TopicSectionLoading()
+        derivedStateOf {
+
+            val layoutInfo = listState.layoutInfo
+
+            val lastVisibleIndex =
+                layoutInfo.visibleItemsInfo
+                    .lastOrNull()
+                    ?.index
+                    ?: -1
+
+            val totalItems =
+                layoutInfo.totalItemsCount
+
+            totalItems > 0 &&
+                    lastVisibleIndex >= 0 &&
+                    lastVisibleIndex >= totalItems - 3
         }
-
-        return
     }
 
-    if (
-        section.errorMessage != null &&
-        section.items.isEmpty()
+    val canAutoLoadMore =
+        section.items.isNotEmpty() &&
+                !section.isLoading &&
+                !section.isLoadingMore &&
+                !section.isDone &&
+                section.continueCursor != null &&
+                section.errorMessage == null
+
+    LaunchedEffect(
+        mode,
+        isNearBottom,
+        canAutoLoadMore,
+        section.continueCursor,
     ) {
-        item(
-            key =
-                "topic-${mode.value}-error"
+
+        if (
+            isNearBottom &&
+            canAutoLoadMore
         ) {
-            TopicSectionError(
-                message =
-                    section.errorMessage,
-
-                onRetry = {
-                    onRetrySection(mode)
-                },
-            )
+            onLoadMore()
         }
-
-        return
     }
 
-    if (
-        section.items.isEmpty()
-    ) {
-        item(
-            key =
-                "topic-${mode.value}-empty"
-        ) {
-            TopicSectionEmpty(
-                message =
-                    emptyText,
-            )
-        }
+    // MARK: - Refresh Container
 
-        return
-    }
+    PullToRefreshBox(
+        isRefreshing =
+            section.isLoading &&
+                    section.items.isNotEmpty(),
+        onRefresh = {
 
-    if (section.isLoadingMore) {
-        item(
-            key =
-                "topic-${mode.value}-loading-more"
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        vertical = 18.dp,
-                    ),
-
-                contentAlignment =
-                    Alignment.Center,
+            if (
+                !section.isLoading &&
+                !section.isLoadingMore
             ) {
-                CircularProgressIndicator()
+                onRefresh()
+            }
+        },
+        modifier = modifier.fillMaxWidth(),
+    ) {
+
+        LazyColumn(
+            state = listState,
+
+            modifier = Modifier.fillMaxSize(),
+
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = 24.dp,
+            ),
+
+            verticalArrangement =
+                Arrangement.spacedBy(10.dp),
+        ) {
+
+            // MARK: - Initial Loading
+
+            if (
+                section.isLoading &&
+                section.items.isEmpty()
+            ) {
+
+                item(
+                    key = "${mode.value}:initial-loading",
+                ) {
+
+                    Box(
+                        modifier = Modifier.fillParentMaxHeight(
+                            fraction = 0.6f,
+                        ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                }
+
+            } else if (section.items.isEmpty()) {
+
+                // MARK: - Empty / Error
+
+                item(
+                    key = "${mode.value}:empty",
+                ) {
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillParentMaxHeight(
+                                fraction = 0.6f,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+
+                        if (section.errorMessage != null) {
+
+                            TopicSectionError(
+                                message = section.errorMessage,
+                                onRetry = onRefresh,
+                            )
+
+                        } else {
+
+                            Text(
+                                text = topicEmptyText(mode),
+                                style = MaterialTheme
+                                    .typography.bodyMedium,
+                                color = MaterialTheme
+                                    .colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
+            } else {
+
+                // MARK: - Topic Cards
+
+                items(
+                    items = section.items,
+                    key = {
+                        "${mode.value}:${it.id}"
+                    },
+                ) { item ->
+
+                    TopicCard(
+                        item = item,
+                        onClick = {
+                            onTopicClick(item)
+                        },
+                    )
+                }
+
+                // MARK: - Pagination Footer
+
+                item(
+                    key = "${mode.value}:footer",
+                ) {
+
+                    TopicListFooter(
+                        section = section,
+                        onLoadMore = onLoadMore,
+                        onRefresh = onRefresh,
+                    )
+                }
             }
         }
     }
+}
 
-    if (
-        section.errorMessage != null &&
-        section.items.isNotEmpty()
+// MARK: - Pagination Footer
+
+@Composable
+private fun TopicListFooter(
+    section: TopicListSectionState,
+    onLoadMore: () -> Unit,
+    onRefresh: () -> Unit,
+) {
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+
+        horizontalAlignment = Alignment.CenterHorizontally,
+
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        item(
-            key =
-                "topic-${mode.value}-error-more"
-        ) {
-            Text(
-                text =
-                    section.errorMessage,
 
-                modifier =
-                    Modifier.padding(
-                        vertical = 12.dp,
-                    ),
+        when {
 
-                style =
-                    MaterialTheme
-                        .typography
-                        .bodyMedium,
+            section.isLoadingMore -> {
 
-                color =
-                    MaterialTheme
-                        .colorScheme
-                        .error,
-            )
-        }
-    }
+                CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp),
+                    strokeWidth = 2.dp,
+                )
 
-    if (
-        !section.isDone &&
-        !section.isLoadingMore &&
-        section.continueCursor != null
-    ) {
-        item(
-            key =
-                "topic-${mode.value}-load-more"
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
+                Text(
+                    text = "正在加载…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme
+                        .colorScheme.onSurfaceVariant,
+                )
+            }
+
+            section.errorMessage != null -> {
+
+                Text(
+                    text = section.errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                )
+
+                TextButton(
+                    onClick = {
+
+                        if (
+                            !section.isDone &&
+                            section.continueCursor != null
+                        ) {
+                            onLoadMore()
+                        } else {
+                            onRefresh()
+                        }
+                    },
+                    enabled = !section.isLoading,
+                ) {
+
+                    Text("重试")
+                }
+            }
+
+            !section.isDone &&
+                    section.continueCursor != null -> {
+
+                TextButton(
+                    onClick = onLoadMore,
+                    enabled = !section.isLoading,
+                ) {
+
+                    Text(
+                        text = "加载更多",
+                        style = MaterialTheme
+                            .typography.labelLarge,
+                    )
+                }
+            }
+
+            section.isDone &&
+                    section.items.isNotEmpty() -> {
+
+                Text(
+                    text = "没有更多了",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme
+                        .colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(
                         vertical = 8.dp,
                     ),
-
-                contentAlignment =
-                    Alignment.Center,
-            ) {
-                Text(
-                    text = "加载更多",
-
-                    modifier = Modifier
-                        .clickable {
-                            onLoadMore(mode)
-                        }
-                        .padding(
-                            horizontal = 24.dp,
-                            vertical = 10.dp,
-                        ),
-
-                    textAlign =
-                        TextAlign.Center,
-
-                    style =
-                        MaterialTheme
-                            .typography
-                            .labelLarge,
-
-                    color =
-                        MaterialTheme
-                            .colorScheme
-                            .primary,
                 )
             }
         }
     }
 }
 
-@Composable
-private fun TopicSectionHeader(
-    title: String,
-) {
-    Text(
-        text = title,
-
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                top = 14.dp,
-                bottom = 2.dp,
-            ),
-
-        style =
-            MaterialTheme
-                .typography
-                .titleMedium,
-
-        fontWeight =
-            FontWeight.SemiBold,
-    )
-}
-
-@Composable
-private fun TopicSectionLoading() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                vertical = 24.dp,
-            ),
-
-        contentAlignment =
-            Alignment.Center,
-    ) {
-        CircularProgressIndicator()
-    }
-}
+// MARK: - Section Error
 
 @Composable
 private fun TopicSectionError(
     message: String,
     onRetry: () -> Unit,
 ) {
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(
-                vertical = 18.dp,
-            ),
-
-        horizontalAlignment =
-            Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = message,
-
-            style =
-                MaterialTheme
-                    .typography
-                    .bodyMedium,
-
-            color =
-                MaterialTheme
-                    .colorScheme
-                    .error,
-        )
-
-        Text(
-            text = "点击重试",
-
-            modifier = Modifier
-                .padding(
-                    top = 8.dp,
-                )
-                .clickable(
-                    onClick = onRetry,
-                ),
-
-            style =
-                MaterialTheme
-                    .typography
-                    .labelLarge,
-
-            color =
-                MaterialTheme
-                    .colorScheme
-                    .primary,
-        )
-    }
-}
-
-@Composable
-private fun TopicSectionEmpty(
-    message: String,
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                vertical = 20.dp,
-            ),
-
-        contentAlignment =
-            Alignment.Center,
-    ) {
-        Text(
-            text = message,
-
-            style =
-                MaterialTheme
-                    .typography
-                    .bodyMedium,
-
-            color =
-                MaterialTheme
-                    .colorScheme
-                    .onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun TopicListLoading() {
-    Box(
-        modifier =
-            Modifier.fillMaxSize(),
-
-        contentAlignment =
-            Alignment.Center,
-    ) {
-        CircularProgressIndicator()
-    }
-}
-
-@Composable
-private fun TopicListError(
-    onRetry: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
             .padding(24.dp),
 
-        horizontalAlignment =
-            Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally,
 
-        verticalArrangement =
-            Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text =
-                "话题加载失败",
-
-            style =
-                MaterialTheme
-                    .typography
-                    .titleMedium,
-        )
 
         Text(
-            text =
-                "暂时无法加载话题内容",
-
-            modifier =
-                Modifier.padding(
-                    top = 8.dp,
-                ),
-
-            style =
-                MaterialTheme
-                    .typography
-                    .bodyMedium,
-
-            color =
-                MaterialTheme
-                    .colorScheme
-                    .onSurfaceVariant,
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Center,
         )
 
-        Text(
-            text = "点击重试",
+        TextButton(
+            onClick = onRetry,
+        ) {
 
-            modifier = Modifier
-                .padding(
-                    top = 16.dp,
-                )
-                .clickable(
-                    onClick = onRetry,
-                ),
+            Text("点击重试")
+        }
+    }
+}
 
-            style =
-                MaterialTheme
-                    .typography
-                    .labelLarge,
+// MARK: - Tab Title
 
-            color =
-                MaterialTheme
-                    .colorScheme
-                    .primary,
-        )
+private fun topicTabTitle(
+    mode: TopicListMode,
+): String {
+
+    return when (mode) {
+
+        TopicListMode.Featured -> "推荐"
+
+        TopicListMode.Following -> "关注"
+
+        TopicListMode.Latest -> "最新"
+    }
+}
+
+// MARK: - Empty Text
+
+private fun topicEmptyText(
+    mode: TopicListMode,
+): String {
+
+    return when (mode) {
+
+        TopicListMode.Featured -> "暂无推荐话题"
+
+        TopicListMode.Following -> "暂无关注话题"
+
+        TopicListMode.Latest -> "暂无最新话题"
     }
 }

@@ -14,7 +14,7 @@ import top.role.android.core.model.survey.MobileSurveyListMode
 
 
 data class SurveyListUiState(
-    val mode: MobileSurveyListMode = MobileSurveyListMode.Featured,
+    val mode: MobileSurveyListMode = MobileSurveyListMode.Latest,
     val items: List<MobileSurveyCard> = emptyList(),
     val loading: Boolean = false,
     val loadingMore: Boolean = false,
