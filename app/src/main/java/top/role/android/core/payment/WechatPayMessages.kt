@@ -5,7 +5,7 @@ fun wechatPayDisplayMessage(
 ): String {
     return when (message?.trim()) {
         "WECHAT_NOT_INSTALLED" ->
-            "请先安装微信，再进行支付。"
+            "当前设备未安装微信，请前往 Web 端购买。"
 
         "WECHAT_APP_ID_MISSING",
         "WECHAT_PARTNER_ID_MISSING",

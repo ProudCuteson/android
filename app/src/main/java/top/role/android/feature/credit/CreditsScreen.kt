@@ -1,6 +1,8 @@
 package top.role.android.feature.credit
 
 import java.util.Locale
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,6 +36,10 @@ fun CreditsScreen(
     onReSignIn: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshWechatInstallation()
+    }
 
     AuthStatusContent(
         authState = authState,
@@ -137,7 +143,18 @@ private fun CreditsContent(
     onPurchaseCustom: () -> Unit,
     onContinuePurchase: (MobileRecentCreditPurchase) -> Unit,
 ) {
-    val purchaseInProgress = state.purchasingPackKey != null
+    val purchaseInProgress =
+        state.purchasingPackKey != null ||
+                state.paying ||
+                state.confirming
+
+    val purchaseEnabled =
+        !purchaseInProgress &&
+                state.wechatInstalled
+
+    val showWechatUnavailable =
+        !state.wechatInstalled &&
+                !purchaseInProgress
 
     Column(
         modifier = Modifier
@@ -145,20 +162,30 @@ private fun CreditsContent(
             .navigationBarsPadding(),
     ) {
 
-        // 固定支付提示，不随购买列表滚动。
-        state.purchaseErrorMessage
-            ?.takeIf { it.isNotBlank() }
-            ?.let { message ->
-                Box(
-                    modifier = Modifier.padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 12.dp,
-                    ),
-                ) {
-                    CreditPurchaseNotice(message = message)
-                }
+        // 微信安装状态及支付错误提示
+        val paymentNotices = listOfNotNull(
+            if (showWechatUnavailable) {
+                "WECHAT_NOT_INSTALLED"
+            } else {
+                null
+            },
+
+            state.purchaseErrorMessage
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() },
+        ).distinct()
+
+        paymentNotices.forEach { message ->
+            Box(
+                modifier = Modifier.padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 12.dp,
+                ),
+            ) {
+                CreditPurchaseNotice(message = message)
             }
+        }
 
         LazyColumn(
             modifier = Modifier
@@ -181,8 +208,9 @@ private fun CreditsContent(
                     state.packs.forEach { pack ->
                         CreditPackItem(
                             pack = pack,
-                            isPurchasing = state.purchasingPackKey == pack.packKey,
-                            purchaseEnabled = !purchaseInProgress,
+                            isPurchasing =
+                                state.purchasingPackKey == pack.packKey,
+                            purchaseEnabled = purchaseEnabled,
                             onPurchase = { onPurchasePack(pack) },
                         )
                     }
@@ -197,8 +225,9 @@ private fun CreditsContent(
                         CustomCreditSection(
                             config = custom,
                             amountText = state.customAmountText,
-                            isPurchasing = state.purchasingPackKey == "custom",
-                            purchaseEnabled = !purchaseInProgress,
+                            isPurchasing =
+                                state.purchasingPackKey == "custom",
+                            purchaseEnabled = purchaseEnabled,
                             onAmountChange = onCustomAmountChange,
                             onPurchase = onPurchaseCustom,
                         )
@@ -217,6 +246,7 @@ private fun CreditsContent(
                         purchases = state.recentPurchases,
                         purchasingKey = state.purchasingPackKey,
                         onContinuePurchase = onContinuePurchase,
+                        purchaseEnabled = purchaseEnabled,
                     )
                 }
             }

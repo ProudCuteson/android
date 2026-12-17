@@ -10,6 +10,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 
 import top.role.android.core.auth.AuthState
 import top.role.android.app.navigation.ContentListRoute
@@ -298,8 +300,8 @@ fun NavGraphBuilder.discoverNavGraph(
     }
 
     /*
-     * Membership
-     */
+ * Membership
+ */
     composable(
         route = MembershipRoute.route,
         arguments = listOf(
@@ -321,7 +323,13 @@ fun NavGraphBuilder.discoverNavGraph(
             ),
         )
 
-        val membershipState by membershipViewModel.uiState.collectAsStateWithLifecycle()
+        val membershipState by membershipViewModel.uiState
+            .collectAsStateWithLifecycle()
+
+        // 页面恢复时刷新微信安装状态
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            membershipViewModel.refreshWechatInstallation()
+        }
 
         MembershipScreen(
             uiState = membershipState,

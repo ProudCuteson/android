@@ -6,6 +6,9 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.compose.runtime.LaunchedEffect
+import android.os.Bundle
+import androidx.core.os.bundleOf
+
 import top.role.android.core.auth.AuthState
 import top.role.android.app.navigation.AccountPasswordRoute
 import top.role.android.app.navigation.AccountRoute
@@ -16,6 +19,12 @@ import top.role.android.feature.account.password.AccountPasswordScreen
 import top.role.android.feature.account.password.AccountPasswordViewModel
 import top.role.android.feature.credit.CreditsScreen
 import top.role.android.feature.credit.CreditsViewModel
+import top.role.android.app.navigation.AccountProfileRoute
+import top.role.android.core.model.account.MobileAccountProfile
+import top.role.android.feature.account.profile.ProfileEditScreen
+import top.role.android.feature.account.profile.ProfileEditViewModel
+
+private const val PROFILE_EDIT_SNAPSHOT = "profile_edit_snapshot"
 
 fun NavGraphBuilder.accountNavGraph(
     navController: NavHostController,
@@ -29,7 +38,7 @@ fun NavGraphBuilder.accountNavGraph(
 
     // MARK: Account
 
-    composable(route = AccountRoute.route) {
+    composable(route = AccountRoute.route) { backStackEntry ->
 
         val signedInUserId =
             (dependencies.authState as? AuthState.SignedIn)
@@ -69,6 +78,21 @@ fun NavGraphBuilder.accountNavGraph(
             },
             onOpenPassword = {
                 navController.navigate(AccountPasswordRoute.route)
+            },
+            onOpenProfile = {
+                val profile = accountViewModel.uiState.value.account?.accountProfile
+
+                if (authenticated && profile != null) {
+                    backStackEntry.savedStateHandle[PROFILE_EDIT_SNAPSHOT] = bundleOf(
+                        "userId" to signedInUserId,
+                        "displayName" to profile.name,
+                        "avatarUrl" to profile.avatarUrl,
+                    )
+
+                    navController.navigate(AccountProfileRoute.route) {
+                        launchSingleTop = true
+                    }
+                }
             },
             onReSignIn = onReSignIn,
             onSignOut = onSignOut,
@@ -124,4 +148,49 @@ fun NavGraphBuilder.accountNavGraph(
             onReSignIn = onReSignIn,
         )
     }
+
+    // MARK: Account Profile
+
+    composable(route = AccountProfileRoute.route) {
+
+        val signedInUserId = (dependencies.authState as? AuthState.SignedIn)?.userId
+
+        val snapshot = navController.previousBackStackEntry
+            ?.savedStateHandle
+            ?.get<Bundle>(PROFILE_EDIT_SNAPSHOT)
+
+        if (
+            signedInUserId == null ||
+            snapshot == null ||
+            snapshot.getString("userId") != signedInUserId
+        ) {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+
+            return@composable
+        }
+
+        val initialProfile = MobileAccountProfile(
+            name = snapshot.getString("displayName").orEmpty(),
+            avatarUrl = snapshot.getString("avatarUrl").orEmpty(),
+        )
+
+        val viewModel: ProfileEditViewModel = viewModel(
+            key = "account-profile:$signedInUserId",
+            factory = ProfileEditViewModel.factory(
+                repository = dependencies.accountRepository,
+                imageRepository = dependencies.imageRepository,
+                initialProfile = initialProfile,
+            ),
+        )
+
+        ProfileEditScreen(
+            viewModel = viewModel,
+            onBack = {
+                navController.popBackStack()
+            },
+        )
+    }
+
 }

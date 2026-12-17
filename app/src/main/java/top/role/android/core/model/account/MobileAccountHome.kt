@@ -21,3 +21,16 @@ data class MobileAccountProfile(
     val hasPassword: Boolean = false,
     val passwordTip: String = "",
 )
+
+@Serializable
+data class RemoteMobileAvatar(
+    val imageId: String,
+    val publicUrl: String,
+)
+
+@Serializable
+data class RemoteMobileProfileUpdate(
+    val ok: Boolean,
+    val profileId: String? = null,
+    val code: String? = null,
+)

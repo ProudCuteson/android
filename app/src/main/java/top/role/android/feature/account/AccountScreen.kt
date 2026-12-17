@@ -47,6 +47,7 @@ fun AccountScreen(
 
     onOpenCredits: () -> Unit,
     onOpenPassword: () -> Unit,
+    onOpenProfile: () -> Unit,
     onReSignIn: () -> Unit,
     onSignOut: () -> Unit,
 ) {
@@ -90,6 +91,7 @@ fun AccountScreen(
 
         onOpenCredits = onOpenCredits,
         onOpenPassword = onOpenPassword,
+        onOpenProfile = onOpenProfile,
         onReSignIn = onReSignIn,
         onSignOut = onSignOut,
     )
@@ -103,6 +105,7 @@ private fun AccountScreenContent(
     onRetry: () -> Unit,
     onOpenCredits: () -> Unit,
     onOpenPassword: () -> Unit,
+    onOpenProfile: () -> Unit,
     onReSignIn: () -> Unit,
     onSignOut: () -> Unit,
 ) {
@@ -128,6 +131,7 @@ private fun AccountScreenContent(
                 onOpenCredits = onOpenCredits,
                 onOpenPassword = onOpenPassword,
                 onSignOut = onSignOut,
+                onOpenProfile = onOpenProfile,
             )
         }
 
@@ -243,6 +247,7 @@ private fun AccountContent(
     onOpenCredits: () -> Unit,
     onOpenPassword: () -> Unit,
     onSignOut: () -> Unit,
+    onOpenProfile: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -258,6 +263,7 @@ private fun AccountContent(
         item {
             AccountProfileSection(
                 profile = account.accountProfile,
+                onOpenProfile = onOpenProfile,
             )
         }
 

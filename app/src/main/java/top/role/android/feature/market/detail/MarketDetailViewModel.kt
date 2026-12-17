@@ -45,13 +45,13 @@ data class MarketDetailUiState(
      * ------------------------------------------------
      */
 
+    val wechatInstalled: Boolean = false,
     val paying: Boolean = false,
     val confirming: Boolean = false,
     val paymentError: String? = null,
     val paymentSuccess: Boolean = false,
     val purchasedOrderId: String? = null,
 )
-
 
 class MarketDetailViewModel(
     private val listingId: String,
@@ -65,7 +65,9 @@ class MarketDetailViewModel(
     }
 
     private val _uiState = MutableStateFlow(
-        MarketDetailUiState()
+        MarketDetailUiState(
+            wechatInstalled = wechatPayLauncher.isWechatInstalled(),
+        )
     )
 
     val uiState: StateFlow<MarketDetailUiState> =
@@ -176,7 +178,6 @@ class MarketDetailViewModel(
                 }
         }
     }
-
 
     /*
      * ------------------------------------------------
@@ -302,6 +303,26 @@ class MarketDetailViewModel(
      * ------------------------------------------------
      */
 
+    fun refreshWechatInstallation(): Boolean {
+        val installed = wechatPayLauncher.isWechatInstalled()
+        val state = _uiState.value
+
+        _uiState.value = state.copy(
+            wechatInstalled = installed,
+            paymentError =
+                if (
+                    installed &&
+                    state.paymentError == "WECHAT_NOT_INSTALLED"
+                ) {
+                    null
+                } else {
+                    state.paymentError
+                },
+        )
+
+        return installed
+    }
+
     fun purchase() {
         val state = _uiState.value
 
@@ -392,6 +413,15 @@ class MarketDetailViewModel(
         val buyerNote = state.buyerNote
             .trim()
             .takeIf { it.isNotEmpty() }
+
+        // WeChat installation
+
+        if (!refreshWechatInstallation()) {
+            _uiState.value = _uiState.value.copy(
+                paymentError = "WECHAT_NOT_INSTALLED",
+            )
+            return
+        }
 
         /*
          * Create order

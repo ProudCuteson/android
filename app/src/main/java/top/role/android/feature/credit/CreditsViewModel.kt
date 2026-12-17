@@ -24,7 +24,10 @@ class CreditsViewModel(
     private val wechatPayLauncher: WechatPayLauncher,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
-        CreditsUiState()
+        CreditsUiState(
+            wechatInstalled =
+                wechatPayLauncher.isWechatInstalled(),
+        )
     )
 
     val uiState: StateFlow<CreditsUiState> = _uiState.asStateFlow()
@@ -246,6 +249,28 @@ class CreditsViewModel(
             }
     }
 
+    fun refreshWechatInstallation(): Boolean {
+        val installed =
+            wechatPayLauncher.isWechatInstalled()
+
+        _uiState.update { state ->
+            state.copy(
+                wechatInstalled = installed,
+
+                purchaseErrorMessage =
+                    if (
+                        installed &&
+                        state.purchaseErrorMessage == "WECHAT_NOT_INSTALLED"
+                    ) {
+                        null
+                    } else {
+                        state.purchaseErrorMessage
+                    },
+            )
+        }
+
+        return installed
+    }
 
     fun updateCustomAmount(
         value:
@@ -291,8 +316,7 @@ class CreditsViewModel(
 
     fun purchaseCustomPack() {
 
-        val state =
-            _uiState.value
+        val state = _uiState.value
 
         if (
             state.paying ||
@@ -301,9 +325,7 @@ class CreditsViewModel(
             return
         }
 
-        val config =
-            state.custom
-                ?: return
+        val config = state.custom ?: return
 
         if (
             !config.enabled
@@ -311,66 +333,41 @@ class CreditsViewModel(
             return
         }
 
-        val amountMinor =
-            parseCustomAmountMinor(
+        val amountMinor = parseCustomAmountMinor(
                 state.customAmountText
             )
                 ?: run {
-
-                    setPurchaseError(
-                        "请输入有效的充值金额。"
-                    )
-
+                    setPurchaseError("请输入有效的充值金额。")
                     return
                 }
 
 
         if (
-            amountMinor <
-            config.minAmountMinor
+            amountMinor < config.minAmountMinor
         ) {
-
-            setPurchaseError(
-                "充值金额低于最低限制。"
-            )
-
+            setPurchaseError("充值金额低于最低限制。")
             return
         }
-
 
         if (
-            amountMinor >
-            config.maxAmountMinor
+            amountMinor > config.maxAmountMinor
         ) {
-
-            setPurchaseError(
-                "充值金额超过最高限制。"
-            )
-
+            setPurchaseError("充值金额超过最高限制。")
             return
         }
 
-
         createPurchase(
-            request =
-                CreateCreditPurchaseRequest(
-                    packKey =
-                        "custom",
-
-                    customAmountMinor =
-                        amountMinor,
-                ),
+            request = CreateCreditPurchaseRequest(
+                packKey = "custom",
+                customAmountMinor = amountMinor,
+            ),
         )
     }
 
-
     private fun createPurchase(
-        request:
-        CreateCreditPurchaseRequest,
+        request: CreateCreditPurchaseRequest,
     ) {
-
-        val state =
-            _uiState.value
+        val state = _uiState.value
 
         if (
             state.paying ||
@@ -380,44 +377,32 @@ class CreditsViewModel(
             return
         }
 
+        // 微信安装状态检测
+        if (!refreshWechatInstallation()) {
+            setPurchaseError(
+                "WECHAT_NOT_INSTALLED"
+            )
+            return
+        }
 
         viewModelScope.launch {
 
             _uiState.value =
                 _uiState.value.copy(
-                    purchasingPackKey =
-                        request.packKey,
-
-                    paying =
-                        true,
-
-                    confirming =
-                        false,
-
-                    paymentSuccess =
-                        false,
-
-                    purchaseErrorMessage =
-                        null,
+                    purchasingPackKey = request.packKey,
+                    paying = true,
+                    confirming = false,
+                    paymentSuccess = false,
+                    purchaseErrorMessage = null,
                 )
 
 
-            val result =
-                repository.createPurchase(
-                    request
-                )
-
+            val result = repository.createPurchase(request)
 
             result.fold(
-
                 onSuccess = { response ->
-
-                    val purchase =
-                        response.purchase
-
-                    val payment =
-                        response.payment
-
+                    val purchase = response.purchase
+                    val payment = response.payment
 
                     if (
                         !response.ok ||
@@ -425,92 +410,61 @@ class CreditsViewModel(
                         payment == null
                     ) {
 
-                        pendingOutTradeNo =
-                            null
+                        pendingOutTradeNo = null
 
                         _uiState.value =
                             _uiState.value.copy(
-                                purchasingPackKey =
-                                    null,
-
-                                paying =
-                                    false,
-
-                                confirming =
-                                    false,
-
-                                purchaseErrorMessage =
-                                    response.message
-                                        ?: creditPurchaseErrorMessage(
-                                            response.code
-                                        ),
+                                purchasingPackKey = null,
+                                paying = false,
+                                confirming = false,
+                                purchaseErrorMessage = response.message
+                                    ?: creditPurchaseErrorMessage(
+                                        response.code
+                                    ),
                             )
 
                         return@fold
                     }
 
-
-                    pendingOutTradeNo =
-                        purchase.outTradeNo
-
+                    pendingOutTradeNo =  purchase.outTradeNo
 
                     val launchResult =
                         wechatPayLauncher.launch(
                             payment
                         )
 
-
                     launchResult
                         .exceptionOrNull()
                         ?.let { error ->
-
-                            pendingOutTradeNo =
-                                null
+                            pendingOutTradeNo = null
 
                             _uiState.value =
                                 _uiState.value.copy(
-                                    purchasingPackKey =
-                                        null,
-
-                                    paying =
-                                        false,
-
-                                    confirming =
-                                        false,
-
-                                    purchaseErrorMessage =
-                                        error.message
-                                            ?: "WECHAT_PAY_LAUNCH_FAILED",
+                                    purchasingPackKey = null,
+                                    paying = false,
+                                    confirming = false,
+                                    purchaseErrorMessage = error.message
+                                        ?: "WECHAT_PAY_LAUNCH_FAILED",
                                 )
                         }
                 },
 
 
                 onFailure = { error ->
-
-                    pendingOutTradeNo =
-                        null
+                    pendingOutTradeNo = null
 
                     _uiState.value =
                         _uiState.value.copy(
-                            purchasingPackKey =
-                                null,
-
-                            paying =
-                                false,
-
-                            confirming =
-                                false,
-
-                            purchaseErrorMessage =
-                                error.message
-                                    ?: "CREATE_CREDIT_PURCHASE_FAILED",
+                            purchasingPackKey = null,
+                            paying = false,
+                            confirming = false,
+                            purchaseErrorMessage = error.message
+                                ?: "CREATE_CREDIT_PURCHASE_FAILED",
                         )
                 },
             )
         }
     }
-
 
     private suspend fun confirmPurchase(
         outTradeNo:
@@ -529,19 +483,12 @@ class CreditsViewModel(
                 )
             }
 
+            val result = repository.getPurchaseStatus(
+                outTradeNo = outTradeNo,
+            )
 
-            val result =
-                repository
-                    .getPurchaseStatus(
-                        outTradeNo =
-                            outTradeNo,
-                    )
-
-
-            val status =
-                result.getOrNull()
-                    ?: return@repeat
-
+            val status = result.getOrNull()
+                ?: return@repeat
 
             if (
                 !status.ok ||
@@ -549,7 +496,6 @@ class CreditsViewModel(
             ) {
                 return@repeat
             }
-
 
             when (
                 status.status
@@ -657,16 +603,13 @@ class CreditsViewModel(
             )
     }
 
-
     fun consumePaymentSuccess() {
-
         _uiState.value =
             _uiState.value.copy(
                 paymentSuccess =
                     false,
             )
     }
-
 
     fun clearPurchaseError() {
 
@@ -681,8 +624,7 @@ class CreditsViewModel(
         purchase:
         MobileRecentCreditPurchase,
     ) {
-        val state =
-            _uiState.value
+        val state = _uiState.value
 
         if (
             state.paying ||
@@ -721,8 +663,7 @@ class CreditsViewModel(
     }
 
     private fun continuePurchase(
-        outTradeNo:
-        String,
+        outTradeNo: String,
     ) {
         if (
             outTradeNo.isBlank()
@@ -730,72 +671,55 @@ class CreditsViewModel(
             return
         }
 
+        // 微信安装状态检测
+        if (!refreshWechatInstallation()) {
+            setPurchaseError(
+                "WECHAT_NOT_INSTALLED"
+            )
+            return
+        }
+
         viewModelScope.launch {
 
             _uiState.value =
                 _uiState.value.copy(
-                    purchasingPackKey =
-                        "continue:$outTradeNo",
-
-                    paying =
-                        true,
-
-                    confirming =
-                        false,
-
-                    paymentSuccess =
-                        false,
-
-                    purchaseErrorMessage =
-                        null,
+                    purchasingPackKey = "continue:$outTradeNo",
+                    paying = true,
+                    confirming = false,
+                    paymentSuccess = false,
+                    purchaseErrorMessage = null,
                 )
 
             val result =
                 repository.continuePurchase(
-                    outTradeNo =
-                        outTradeNo,
+                    outTradeNo = outTradeNo,
                 )
 
             result.fold(
                 onSuccess = { response ->
-
-                    val purchase =
-                        response.purchase
-
-                    val payment =
-                        response.payment
+                    val purchase = response.purchase
+                    val payment = response.payment
 
                     if (
                         !response.ok ||
                         purchase == null ||
                         payment == null
                     ) {
-                        pendingOutTradeNo =
-                            null
+                        pendingOutTradeNo = null
 
                         _uiState.value =
                             _uiState.value.copy(
-                                purchasingPackKey =
-                                    null,
-
-                                paying =
-                                    false,
-
-                                confirming =
-                                    false,
-
-                                purchaseErrorMessage =
-                                    response.message
-                                        ?: continuePurchaseErrorMessage(
-                                            response.code
-                                        ),
+                                purchasingPackKey = null,
+                                paying = false,
+                                confirming = false,
+                                purchaseErrorMessage = response.message
+                                    ?: continuePurchaseErrorMessage(response.code),
                             )
 
                         return@fold
                     }
 
-                    pendingOutTradeNo =
-                        purchase.outTradeNo
+                    pendingOutTradeNo = purchase.outTradeNo
 
                     val launchResult =
                         wechatPayLauncher.launch(
@@ -805,47 +729,30 @@ class CreditsViewModel(
                     launchResult
                         .exceptionOrNull()
                         ?.let { error ->
-
-                            pendingOutTradeNo =
-                                null
+                            pendingOutTradeNo = null
 
                             _uiState.value =
                                 _uiState.value.copy(
-                                    purchasingPackKey =
-                                        null,
-
-                                    paying =
-                                        false,
-
-                                    confirming =
-                                        false,
-
-                                    purchaseErrorMessage =
-                                        error.message
-                                            ?: "WECHAT_PAY_LAUNCH_FAILED",
+                                    purchasingPackKey = null,
+                                    paying = false,
+                                    confirming = false,
+                                    purchaseErrorMessage = error.message
+                                        ?: "WECHAT_PAY_LAUNCH_FAILED",
                                 )
                         }
                 },
 
                 onFailure = { error ->
 
-                    pendingOutTradeNo =
-                        null
+                    pendingOutTradeNo = null
 
                     _uiState.value =
                         _uiState.value.copy(
-                            purchasingPackKey =
-                                null,
-
-                            paying =
-                                false,
-
-                            confirming =
-                                false,
-
-                            purchaseErrorMessage =
-                                error.message
-                                    ?: "CONTINUE_CREDIT_PURCHASE_FAILED",
+                            purchasingPackKey = null,
+                            paying = false,
+                            confirming = false,
+                            purchaseErrorMessage = error.message
+                                ?: "CONTINUE_CREDIT_PURCHASE_FAILED",
                         )
                 },
             )
@@ -856,7 +763,6 @@ class CreditsViewModel(
         message:
         String,
     ) {
-
         _uiState.value =
             _uiState.value.copy(
                 purchaseErrorMessage =
@@ -864,32 +770,23 @@ class CreditsViewModel(
             )
     }
 
-
     private fun parseCustomAmountMinor(
         value:
         String,
     ): Double? {
 
-        val yuan =
-            value
-                .trim()
-                .toDoubleOrNull()
-                ?: return null
-
+        val yuan = value.trim().toDoubleOrNull() ?: return null
 
         if (
-            !yuan.isFinite() ||
-            yuan <= 0.0
+            !yuan.isFinite() || yuan <= 0.0
         ) {
             return null
         }
-
 
         return kotlin.math.round(
             yuan * 100.0
         )
     }
-
 
     private fun creditPurchaseErrorMessage(
         code:
@@ -923,10 +820,8 @@ class CreditsViewModel(
 
             else ->
                 code
-                    ?.takeIf {
-                        it.isNotBlank()
-                    }
-                    ?: "暂时无法创建 Credits 购买订单。"
+                ?.takeIf { it.isNotBlank() }
+                ?: "暂时无法创建 Credits 购买订单。"
         }
     }
 

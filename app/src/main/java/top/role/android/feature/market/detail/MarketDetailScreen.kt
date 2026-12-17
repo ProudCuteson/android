@@ -12,6 +12,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import coil3.compose.AsyncImage
@@ -47,6 +49,10 @@ fun MarketDetailScreen(
     onBuy: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshWechatInstallation()
+    }
 
     var showRegionPicker by rememberSaveable {
         mutableStateOf(false)
@@ -153,7 +159,13 @@ private fun MarketDetailContent(
     val purchaseInProgress = state.paying || state.confirming
 
     val purchaseEnabled =
-        !purchaseInProgress && marketCanPurchase(state)
+        !purchaseInProgress &&
+                marketCanPurchase(state) &&
+                state.wechatInstalled
+
+    val showWechatUnavailable =
+        !purchaseInProgress &&
+                !state.wechatInstalled
 
     Column(modifier = Modifier.fillMaxSize()) {
 
@@ -225,6 +237,7 @@ private fun MarketDetailContent(
         MarketPurchaseBar(
             state = state,
             purchaseEnabled = purchaseEnabled,
+            showWechatUnavailable = showWechatUnavailable,
             onBuy = onBuy,
         )
     }
@@ -365,6 +378,7 @@ private fun MarketSellerInfo(listing: MobileMarketDetail) {
 private fun MarketPurchaseBar(
     state: MarketDetailUiState,
     purchaseEnabled: Boolean,
+    showWechatUnavailable: Boolean,
     onBuy: () -> Unit,
 ) {
     Surface(
@@ -377,13 +391,24 @@ private fun MarketPurchaseBar(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            state.paymentError
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
-                ?.let { error ->
-                    MarketPaymentNotice(error)
-                }
+            // 微信安装状态及支付错误提示
+            val paymentNotices = listOfNotNull(
+                if (showWechatUnavailable) {
+                    "WECHAT_NOT_INSTALLED"
+                } else {
+                    null
+                },
 
+                state.paymentError
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() },
+            ).distinct()
+
+            paymentNotices.forEach { error ->
+                MarketPaymentNotice(error)
+            }
+
+            // 购买按钮
             Button(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = purchaseEnabled,
@@ -403,6 +428,7 @@ private fun MarketPurchaseBar(
                     text = when {
                         state.confirming -> "正在确认支付…"
                         state.paying -> "正在发起支付…"
+                        !state.wechatInstalled -> "微信支付不可用"
                         else -> "购买"
                     },
                 )

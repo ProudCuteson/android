@@ -101,9 +101,16 @@ private fun MembershipContent(
 
     val purchaseEnabled =
         !purchaseInProgress &&
-                !viewer.isManager &&
-                !viewer.isPermanentMember &&
-                !uiState.selectedPlanKey.isNullOrBlank()
+        !viewer.isManager &&
+        !viewer.isPermanentMember &&
+        !uiState.selectedPlanKey.isNullOrBlank() &&
+        uiState.wechatInstalled
+
+    val showWechatUnavailable =
+        !uiState.wechatInstalled &&
+        !purchaseInProgress &&
+        !viewer.isManager &&
+        !viewer.isPermanentMember
 
     Column(modifier = Modifier.fillMaxSize()) {
 
@@ -206,17 +213,20 @@ private fun MembershipContent(
             MembershipPurchaseBar(
                 uiState = uiState,
                 purchaseEnabled = purchaseEnabled,
+                showWechatUnavailable = showWechatUnavailable,
                 buttonText = when {
                     uiState.confirming -> "正在确认…"
                     uiState.paying -> "正在支付…"
                     viewer.isManager -> "管理员无需开通"
                     viewer.isPermanentMember -> "已是永久会员"
+                    !uiState.wechatInstalled -> "微信支付不可用"
                     viewer.isMember -> "继续续费"
                     else -> "立即开通"
                 },
                 onPurchase = onPurchase,
             )
         }
+
     }
 }
 
@@ -420,6 +430,7 @@ private fun MembershipRecommendedLabel() {
 private fun MembershipPurchaseBar(
     uiState: MembershipUiState,
     purchaseEnabled: Boolean,
+    showWechatUnavailable: Boolean,
     buttonText: String,
     onPurchase: () -> Unit,
 ) {
@@ -433,9 +444,21 @@ private fun MembershipPurchaseBar(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            // 微信未安装提示
+            if (showWechatUnavailable) {
+                MembershipPaymentNotice(
+                    "WECHAT_NOT_INSTALLED"
+                )
+            }
+
+            // 支付错误提示，避免重复展示
             uiState.paymentError
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() }
+                ?.takeUnless {
+                    showWechatUnavailable &&
+                            it == "WECHAT_NOT_INSTALLED"
+                }
                 ?.let { error ->
                     MembershipPaymentNotice(error)
                 }

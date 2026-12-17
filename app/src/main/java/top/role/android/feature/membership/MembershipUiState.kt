@@ -22,6 +22,8 @@ data class MembershipUiState(
     val page: MobileMembershipPageResponse? = null,
     val selectedPlanKey: String? = null,
 
+    val wechatInstalled: Boolean = false,
+
     val paying: Boolean = false,
     val confirming: Boolean = false,
 
@@ -42,7 +44,10 @@ class MembershipViewModel(
 
     private val _uiState =
         MutableStateFlow(
-            MembershipUiState()
+            MembershipUiState(
+                wechatInstalled =
+                    wechatPayLauncher.isWechatInstalled(),
+            )
         )
 
     val uiState:
@@ -131,6 +136,29 @@ class MembershipViewModel(
             }
     }
 
+    fun refreshWechatInstallation(): Boolean {
+        val installed =
+            wechatPayLauncher.isWechatInstalled()
+
+        val state = _uiState.value
+
+        _uiState.value =
+            state.copy(
+                wechatInstalled = installed,
+                paymentError =
+                    if (
+                        installed &&
+                        state.paymentError == "WECHAT_NOT_INSTALLED"
+                    ) {
+                        null
+                    } else {
+                        state.paymentError
+                    },
+            )
+
+        return installed
+    }
+
     fun retry() {
         _uiState.value =
             _uiState.value.copy(
@@ -144,8 +172,7 @@ class MembershipViewModel(
     fun selectPlan(
         planKey: String,
     ) {
-        val state =
-            _uiState.value
+        val state = _uiState.value
 
         if (
             state.paying ||
@@ -174,8 +201,7 @@ class MembershipViewModel(
     }
 
     fun purchase() {
-        val state =
-            _uiState.value
+        val state = _uiState.value
 
         if (
             state.paying ||
@@ -184,17 +210,11 @@ class MembershipViewModel(
             return
         }
 
-        val page =
-            state.page
-                ?: return
+        val page = state.page ?: return
 
-        val membership =
-            page.membership
-                ?: return
+        val membership = page.membership ?: return
 
-        val viewer =
-            page.viewer
-                ?: return
+        val viewer = page.viewer ?: return
 
         if (!membership.enabled) {
             setPaymentError(
@@ -219,13 +239,17 @@ class MembershipViewModel(
             return
         }
 
-        val planKey =
-            state.selectedPlanKey
+        val planKey = state.selectedPlanKey
 
         if (planKey.isNullOrBlank()) {
             setPaymentError(
                 "PLAN_NOT_SELECTED"
             )
+            return
+        }
+
+        if (!refreshWechatInstallation()) {
+            setPaymentError("WECHAT_NOT_INSTALLED")
             return
         }
 
@@ -246,11 +270,8 @@ class MembershipViewModel(
 
             result.fold(
                 onSuccess = { response ->
-                    val purchase =
-                        response.purchase
-
-                    val payment =
-                        response.payment
+                    val purchase = response.purchase
+                    val payment = response.payment
 
                     if (
                         purchase == null ||

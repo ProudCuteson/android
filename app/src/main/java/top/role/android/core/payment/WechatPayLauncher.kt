@@ -1,6 +1,7 @@
 package top.role.android.core.payment
 
 import android.content.Context
+import android.content.pm.PackageManager
 import com.tencent.mm.opensdk.modelpay.PayReq
 import com.tencent.mm.opensdk.openapi.IWXAPI
 import com.tencent.mm.opensdk.openapi.WXAPIFactory
@@ -10,11 +11,23 @@ class WechatPayLauncher(
     context: Context,
 ) {
 
-    private val appContext =
-        context.applicationContext
+    private val appContext = context.applicationContext
 
-    private var wxApi: IWXAPI? =
-        null
+    private var wxApi: IWXAPI? = null
+
+    @Suppress("DEPRECATION")
+    fun isWechatInstalled(): Boolean {
+        return try {
+            appContext.packageManager.getPackageInfo(
+                "com.tencent.mm",
+                0,
+            )
+
+            true
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
+    }
 
     fun launch(
         params: WechatAppPayParams,
@@ -38,10 +51,7 @@ class WechatPayLauncher(
                 "WECHAT_PREPAY_ID_MISSING"
             }
 
-            val api =
-                ensureApi(
-                    params.appId
-                )
+            val api = ensureApi(params.appId)
 
             if (
                 !api.isWXAppInstalled
@@ -51,34 +61,19 @@ class WechatPayLauncher(
                 )
             }
 
-            val request =
-                PayReq().apply {
-                    appId =
-                        params.appId
+            val request = PayReq().apply {
+                appId = params.appId
+                partnerId = params.partnerId
+                prepayId = params.prepayId
+                packageValue = params.packageValue
+                nonceStr = params.nonceStr
+                timeStamp = params.timeStamp
+                sign = params.sign
+            }
 
-                    partnerId =
-                        params.partnerId
-
-                    prepayId =
-                        params.prepayId
-
-                    packageValue =
-                        params.packageValue
-
-                    nonceStr =
-                        params.nonceStr
-
-                    timeStamp =
-                        params.timeStamp
-
-                    sign =
-                        params.sign
-                }
-
-            val accepted =
-                api.sendReq(
-                    request
-                )
+            val accepted = api.sendReq(
+                request
+            )
 
             if (!accepted) {
                 error(
@@ -91,8 +86,7 @@ class WechatPayLauncher(
     private fun ensureApi(
         appId: String,
     ): IWXAPI {
-        val existing =
-            wxApi
+        val existing = wxApi
 
         if (existing != null) {
             return existing

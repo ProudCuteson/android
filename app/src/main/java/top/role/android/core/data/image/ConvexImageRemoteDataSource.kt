@@ -35,7 +35,7 @@ class ConvexImageRemoteDataSource(
         }
 
         val remote = convexClient.action<RemoteImageUploadAuth>(
-            name = "mobile/android/image:createMobileImageUploadAuth",
+            name = "mobile/native/image/index:createMobileImageUploadAuth",
             args = args,
         )
 
@@ -197,11 +197,8 @@ class ConvexImageRemoteDataSource(
 
         val remote =
             convexClient.mutation<RemoteImageAsset>(
-                name =
-                    "mobile/android/image:recordMobileImageUpload",
-
-                args =
-                    args,
+                name = "mobile/native/image/index:recordMobileImageUpload",
+                args = args,
             )
 
         return remote.toDomain()
@@ -219,17 +216,11 @@ class ConvexImageRemoteDataSource(
 
         val remote =
             convexClient.action<RemoteImagePreview>(
-                name =
-                    "mobile/android/image:getMobileImagePreviewUrl",
-
-                args =
-                    mapOf(
-                        "imageId" to
-                                imageId,
-
-                        "kind" to
-                                kind.rawValue,
-                    ),
+                name = "mobile/native/image/index:getMobileImagePreviewUrl",
+                args = mapOf(
+                    "imageId" to imageId,
+                    "kind" to kind.rawValue,
+                ),
             )
 
         return remote.toDomain()

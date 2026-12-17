@@ -7,53 +7,48 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-
 import top.role.android.core.model.account.MobileAccountProfile
-
 
 @Composable
 fun AccountProfileSection(
     profile: MobileAccountProfile,
+    onOpenProfile: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-
         Surface(
+            onClick = onOpenProfile,
             modifier = Modifier.size(56.dp),
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceVariant,
         ) {
-
             if (profile.avatarUrl.isNotBlank()) {
-
                 AsyncImage(
                     model = profile.avatarUrl,
                     contentDescription = profile.name,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                 )
-
             } else {
-
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-
                     Text(
                         text = profileInitial(profile.name),
                         style = MaterialTheme.typography.titleLarge,
@@ -64,12 +59,11 @@ fun AccountProfileSection(
             }
         }
 
-        Spacer(modifier =Modifier.size(16.dp))
+        Spacer(modifier = Modifier.size(16.dp))
 
         Column(
             modifier = Modifier.weight(1f),
         ) {
-
             Text(
                 text = displayAccountValue(profile.name),
                 style = MaterialTheme.typography.titleLarge,
@@ -78,24 +72,17 @@ fun AccountProfileSection(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+
+        TextButton(onClick = onOpenProfile) {
+            Text("编辑")
+        }
     }
 }
 
-
-private fun profileInitial(
-    name: String,
-): String {
-    return name
-        .trim()
-        .firstOrNull()
-        ?.uppercase()
-        ?: "U"
+private fun profileInitial(name: String): String {
+    return name.trim().firstOrNull()?.uppercase() ?: "U"
 }
 
-private fun displayAccountValue(
-    value: String,
-): String {
-    return value
-        .trim()
-        .ifEmpty {"—"}
+private fun displayAccountValue(value: String): String {
+    return value.trim().ifEmpty { "—" }
 }
