@@ -35,26 +35,26 @@ interface LocalNoteDao {
     @Query("""
         SELECT * FROM local_notes
         WHERE localRoomId = :localRoomId
-        ORDER BY localUpdatedAt DESC
+        ORDER BY COALESCE(remoteUpdatedAt, localUpdatedAt) DESC
     """)
     fun observeByRoom(
         localRoomId: String,
     ): Flow<List<LocalNoteEntity>>
 
     @Query("""
-    SELECT COUNT(*) FROM local_notes
-    WHERE localRoomId = :localRoomId
-""")
+        SELECT COUNT(*) FROM local_notes
+        WHERE localRoomId = :localRoomId
+    """)
     fun observeCountByRoom(
         localRoomId: String,
     ): Flow<Int>
 
     @Query("""
-    SELECT * FROM local_notes
-    WHERE localRoomId = :localRoomId
-      AND localNoteId = :localNoteId
-    LIMIT 1
-""")
+        SELECT * FROM local_notes
+        WHERE localRoomId = :localRoomId
+          AND localNoteId = :localNoteId
+        LIMIT 1
+    """)
     fun observeById(
         localRoomId: String,
         localNoteId: String,
@@ -64,7 +64,7 @@ interface LocalNoteDao {
         SELECT * FROM local_notes
         WHERE localRoomId = :localRoomId
           AND status = :status
-        ORDER BY localUpdatedAt DESC
+        ORDER BY COALESCE(remoteUpdatedAt, localUpdatedAt) DESC
     """)
     fun observeByRoomAndStatus(
         localRoomId: String,
@@ -83,13 +83,13 @@ interface LocalNoteDao {
     ): LocalNoteEntity?
 
     @Query("""
-    SELECT * FROM local_notes
-    WHERE localRoomId = :localRoomId
-      AND dayKey = :dayKey
-      AND onlyDay = 1
-    ORDER BY localUpdatedAt DESC
-    LIMIT 1
-""")
+        SELECT * FROM local_notes
+        WHERE localRoomId = :localRoomId
+          AND dayKey = :dayKey
+          AND onlyDay = 1
+        ORDER BY COALESCE(remoteUpdatedAt, localUpdatedAt) DESC
+        LIMIT 1
+    """)
     suspend fun findDayOnlyNote(
         localRoomId: String,
         dayKey: String,
@@ -107,10 +107,10 @@ interface LocalNoteDao {
     ): LocalNoteEntity?
 
     @Query("""
-    SELECT * FROM local_notes
-    WHERE localRoomId = :localRoomId
-      AND remoteNoteId IN (:remoteNoteIds)
-""")
+        SELECT * FROM local_notes
+        WHERE localRoomId = :localRoomId
+          AND remoteNoteId IN (:remoteNoteIds)
+    """)
     suspend fun findByRemoteNoteIds(
         localRoomId: String,
         remoteNoteIds: List<String>,
@@ -119,14 +119,16 @@ interface LocalNoteDao {
     // MARK: - Day Home
 
     @Query("""
-    SELECT * FROM local_notes
-    WHERE localRoomId = :localRoomId
-      AND status = 'active'
-      AND onlyDay = 1
-      AND dayKey >= :startDayKey
-      AND dayKey < :endDayKeyExclusive
-    ORDER BY dayKey DESC, localUpdatedAt DESC
-""")
+        SELECT * FROM local_notes
+        WHERE localRoomId = :localRoomId
+          AND status = 'active'
+          AND onlyDay = 1
+          AND dayKey >= :startDayKey
+          AND dayKey < :endDayKeyExclusive
+        ORDER BY
+            dayKey DESC,
+            COALESCE(remoteUpdatedAt, localUpdatedAt) DESC
+    """)
     fun observeMonthNotesForDayHome(
         localRoomId: String,
         startDayKey: String,
@@ -136,65 +138,66 @@ interface LocalNoteDao {
     // MARK: - Library
 
     @Query("""
-    SELECT * FROM local_notes
-    WHERE localRoomId = :localRoomId
-      AND status = 'active'
-    ORDER BY localUpdatedAt DESC
-""")
+        SELECT * FROM local_notes
+        WHERE localRoomId = :localRoomId
+          AND status = 'active'
+        ORDER BY COALESCE(remoteUpdatedAt, localUpdatedAt) DESC
+    """)
     fun observeRecentNotes(
         localRoomId: String,
     ): Flow<List<LocalNoteEntity>>
 
-
     @Query("""
-    SELECT * FROM local_notes
-    WHERE localRoomId = :localRoomId
-      AND status = 'active'
-      AND pinned = 1
-    ORDER BY localUpdatedAt DESC
-""")
+        SELECT * FROM local_notes
+        WHERE localRoomId = :localRoomId
+          AND status = 'active'
+          AND pinned = 1
+        ORDER BY COALESCE(remoteUpdatedAt, localUpdatedAt) DESC
+    """)
     fun observePinnedNotes(
         localRoomId: String,
     ): Flow<List<LocalNoteEntity>>
 
     @Query("""
-    SELECT * FROM local_notes
-    WHERE localRoomId = :localRoomId
-      AND status = 'active'
-      AND onlyDay = 1
-    ORDER BY dayKey DESC, localUpdatedAt DESC
-""")
+        SELECT * FROM local_notes
+        WHERE localRoomId = :localRoomId
+          AND status = 'active'
+          AND onlyDay = 1
+        ORDER BY
+            dayKey DESC,
+            COALESCE(remoteUpdatedAt, localUpdatedAt) DESC
+    """)
     fun observeDiaryNotes(
         localRoomId: String,
     ): Flow<List<LocalNoteEntity>>
 
     @Query("""
-    SELECT * FROM local_notes
-    WHERE localRoomId = :localRoomId
-      AND status = 'archived'
-    ORDER BY localUpdatedAt DESC
-""")
+        SELECT * FROM local_notes
+        WHERE localRoomId = :localRoomId
+          AND status = 'archived'
+        ORDER BY COALESCE(remoteUpdatedAt, localUpdatedAt) DESC
+    """)
     fun observeArchivedNotes(
         localRoomId: String,
     ): Flow<List<LocalNoteEntity>>
 
-
-// MARK: - Search
+    // MARK: - Search
 
     @Query("""
-    SELECT * FROM local_notes
-    WHERE localRoomId = :localRoomId
-      AND status = 'active'
-      AND (
-          INSTR(LOWER(title), LOWER(:query)) > 0
-          OR INSTR(LOWER(text), LOWER(:query)) > 0
-      )
-    ORDER BY localUpdatedAt DESC
-""")
+        SELECT * FROM local_notes
+        WHERE localRoomId = :localRoomId
+          AND status = 'active'
+          AND (
+              INSTR(LOWER(title), LOWER(:query)) > 0
+              OR INSTR(LOWER(text), LOWER(:query)) > 0
+          )
+        ORDER BY COALESCE(remoteUpdatedAt, localUpdatedAt) DESC
+    """)
     fun searchNotes(
         localRoomId: String,
         query: String,
     ): Flow<List<LocalNoteEntity>>
+
     // MARK: - Update
 
     @Update
@@ -223,15 +226,15 @@ interface LocalNoteDao {
     )
 
     @Query("""
-    UPDATE local_notes
-    SET remoteNoteId = :remoteNoteId,
-        remoteVersion = :remoteVersion,
-        submittedRevision = :submittedRevision,
-        syncState = :syncState,
-        lastSyncError = :lastSyncError
-    WHERE localRoomId = :localRoomId
-      AND localNoteId = :localNoteId
-""")
+        UPDATE local_notes
+        SET remoteNoteId = :remoteNoteId,
+            remoteVersion = :remoteVersion,
+            submittedRevision = :submittedRevision,
+            syncState = :syncState,
+            lastSyncError = :lastSyncError
+        WHERE localRoomId = :localRoomId
+          AND localNoteId = :localNoteId
+    """)
     suspend fun updateSyncResult(
         localRoomId: String,
         localNoteId: String,
@@ -255,12 +258,12 @@ interface LocalNoteDao {
     // MARK: - Sync Queue
 
     @Query("""
-    SELECT * FROM local_notes
-    WHERE localRoomId = :localRoomId
-      AND syncState IN (:syncStates)
-    ORDER BY localUpdatedAt ASC
-    LIMIT :limit
-""")
+        SELECT * FROM local_notes
+        WHERE localRoomId = :localRoomId
+          AND syncState IN (:syncStates)
+        ORDER BY localUpdatedAt ASC
+        LIMIT :limit
+    """)
     suspend fun findNotesBySyncStates(
         localRoomId: String,
         syncStates: List<String>,
@@ -268,15 +271,14 @@ interface LocalNoteDao {
     ): List<LocalNoteEntity>
 
     @Query("""
-    UPDATE local_notes
-    SET syncState = :pendingState
-    WHERE localRoomId = :localRoomId
-      AND syncState = :syncingState
-""")
+        UPDATE local_notes
+        SET syncState = :pendingState
+        WHERE localRoomId = :localRoomId
+          AND syncState = :syncingState
+    """)
     suspend fun recoverInterruptedSyncs(
         localRoomId: String,
         syncingState: String,
         pendingState: String,
     ): Int
-
 }

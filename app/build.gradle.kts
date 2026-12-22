@@ -38,8 +38,8 @@ android {
         applicationId = "top.role.android"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "2.3"
+        versionCode = 6
+        versionName = "2.3.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
