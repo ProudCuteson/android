@@ -658,8 +658,11 @@ fun AppRoot(
                 contentListRepository =
                     appContainer.contentListRepository,
 
-                entityDetailRepository =
-                    appContainer.entityDetailRepository,
+                spaceDetailRepository =
+                    appContainer.spaceDetailRepository,
+
+                eventDetailRepository=
+                    appContainer.eventDetailRepository,
 
                 topicDetailRepository =
                     appContainer.topicDetailRepository,
@@ -708,9 +711,6 @@ fun AppRoot(
 
 
                 // MARK: Engage
-
-                engageRepository =
-                    appContainer.engageRepository,
 
                 surveyListRepository =
                     appContainer.surveyListRepository,
@@ -771,6 +771,9 @@ fun AppRoot(
 
                 contentPickerRepository =
                     appContainer.contentPickerRepository,
+
+                assetRepository =
+                    appContainer.assetRepository,
 
                 assetUploadService =
                     appContainer.assetUploadService,

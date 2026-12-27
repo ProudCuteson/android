@@ -49,70 +49,34 @@ class ImageRepositoryImpl(
                 )
 
         check(
-            auth.accessMode ==
-                    "private",
+            auth.accessMode == "private",
         ) {
             "IMAGE_UPLOAD_AUTH_NOT_PRIVATE"
         }
 
         objectUploader.upload(
-            sourceUri =
-                sourceUri,
-
-            mime =
-                sourceInfo.mime,
-
-            bytes =
-                sourceInfo.bytes,
-
-            auth =
-                auth,
+            sourceUri = sourceUri,
+            mime = sourceInfo.mime,
+            bytes = sourceInfo.bytes,
+            auth = auth,
         )
 
-        return remoteDataSource
-            .recordUpload(
-                scene =
-                    scene,
-
-                objectKey =
-                    auth.objectKey,
-
-                providerPath =
-                    auth.providerPath,
-
-                folderPath =
-                    auth.folderPath,
-
-                fileName =
-                    auth.fileName,
-
-                mime =
-                    sourceInfo.mime,
-
-                width =
-                    sourceInfo.width,
-
-                height =
-                    sourceInfo.height,
-
-                bytes =
-                    sourceInfo.bytes,
-
-                bucket =
-                    auth.bucket,
-
-                region =
-                    auth.region,
-
-                endpoint =
-                    auth.endpoint,
-
-                cdnUrl =
-                    auth.cdnUrl,
-
-                originUrl =
-                    auth.originUrl,
-            )
+        return remoteDataSource.recordUpload(
+            scene = scene,
+            objectKey = auth.objectKey,
+            providerPath = auth.providerPath,
+            folderPath = auth.folderPath,
+            fileName = auth.fileName,
+            mime = sourceInfo.mime,
+            width = sourceInfo.width,
+            height = sourceInfo.height,
+            bytes = sourceInfo.bytes,
+            bucket = auth.bucket,
+            region = auth.region,
+            endpoint = auth.endpoint,
+            cdnUrl = auth.cdnUrl,
+            originUrl = auth.originUrl,
+        )
     }
 
     override suspend fun getPreviewUrl(
@@ -125,14 +89,10 @@ class ImageRepositoryImpl(
             "IMAGE_ID_REQUIRED"
         }
 
-        return remoteDataSource
-            .getPreviewUrl(
-                imageId =
-                    imageId,
-
-                kind =
-                    kind,
-            )
+        return remoteDataSource.getPreviewUrl(
+            imageId = imageId,
+            kind = kind,
+        )
     }
 
 }

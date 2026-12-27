@@ -26,15 +26,15 @@ import top.role.android.app.navigation.EntityServiceRoute
 import top.role.android.app.navigation.EntityServiceReferencePreviewRoute
 import top.role.android.app.navigation.PdfReaderRoute
 
-import top.role.android.feature.entity.service.EntityServiceScreen
-import top.role.android.feature.entity.service.EntityServiceViewModel
-import top.role.android.feature.entity.service.EntityServiceViewModelFactory
+import top.role.android.feature.space.service.EntityServiceScreen
+import top.role.android.feature.space.service.EntityServiceViewModel
+import top.role.android.feature.space.service.EntityServiceViewModelFactory
 
-import top.role.android.feature.entity.service.EntityServiceReferencePreviewScreen
-import top.role.android.feature.entity.service.EntityServiceReferencePreviewViewModel
-import top.role.android.feature.entity.service.EntityServiceReferencePreviewViewModelFactory
-import top.role.android.feature.entity.service.EntityServiceReferenceSource
-import top.role.android.feature.entity.service.EntityServiceReferenceType
+import top.role.android.feature.space.service.EntityServiceReferencePreviewScreen
+import top.role.android.feature.space.service.EntityServiceReferencePreviewViewModel
+import top.role.android.feature.space.service.EntityServiceReferencePreviewViewModelFactory
+import top.role.android.feature.space.service.EntityServiceReferenceSource
+import top.role.android.feature.space.service.EntityServiceReferenceType
 
 fun NavGraphBuilder.entityServiceNavGraph(
     navController: NavHostController,

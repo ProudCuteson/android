@@ -123,3 +123,11 @@ fun AssetUploadStatus.displayLabel(): String {
         AssetUploadStatus.Error -> "上传失败"
     }
 }
+
+@Serializable
+data class AssetDeliveryResult(
+    val assetId: String,
+    val accessMode: String,
+    val url: String,
+    val expiresSec: Double? = null,
+)

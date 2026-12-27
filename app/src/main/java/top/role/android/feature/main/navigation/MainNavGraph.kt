@@ -50,6 +50,12 @@ fun MainNavGraph(
             onReSignIn = onReSignIn,
         )
 
+        eventNavGraph(
+            navController = navController,
+            dependencies = dependencies,
+            onLogin = onLogin,
+        )
+
         docDetailNavGraph(
             navController = navController,
             dependencies = dependencies,
@@ -69,7 +75,28 @@ fun MainNavGraph(
             onReSignIn = onReSignIn,
         )
 
-        engageNavGraph(
+        quickStartNavGraph(
+            navController = navController,
+            bannerRepository = dependencies.bannerRepository,
+        )
+
+        surveyNavGraph(
+            navController = navController,
+            dependencies = dependencies,
+            onLogin = onLogin,
+            onRetryAuth = onRetryAuth,
+            onReSignIn = onReSignIn,
+        )
+
+        bountyNavGraph(
+            navController = navController,
+            dependencies = dependencies,
+            onLogin = onLogin,
+            onRetryAuth = onRetryAuth,
+            onReSignIn = onReSignIn,
+        )
+
+        marketNavGraph(
             navController = navController,
             dependencies = dependencies,
             onLogin = onLogin,
@@ -85,11 +112,6 @@ fun MainNavGraph(
             onRestoreAuth = onRestoreAuth,
             onReSignIn = onReSignIn,
             onSignOut = onSignOut,
-        )
-
-        quickStartNavGraph(
-            navController = navController,
-            bannerRepository = dependencies.bannerRepository,
         )
 
         settingsNavGraph(

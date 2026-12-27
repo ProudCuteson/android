@@ -1,12 +1,14 @@
 package top.role.android.feature.main.navigation
 
+import top.role.android.core.asset.AssetRepository
 import top.role.android.core.auth.AuthState
 import top.role.android.core.data.image.ImageRepository
 import top.role.android.feature.discover.DiscoverRepository
 import top.role.android.feature.discover.content.ContentListRepository
-import top.role.android.feature.discover.space.SpaceListRepository
+import top.role.android.feature.space.list.SpaceListRepository
 import top.role.android.feature.discover.topic.TopicListRepository
-import top.role.android.feature.entity.EntityDetailRepository
+import top.role.android.feature.space.detail.SpaceDetailRepository
+import top.role.android.feature.event.detail.EventDetailRepository
 import top.role.android.feature.reading.DocDetailRepository
 import top.role.android.feature.slide.SlideDetailRepository
 import top.role.android.feature.topic.TopicDetailRepository
@@ -21,7 +23,6 @@ import top.role.android.feature.chat.conversationlist.ChatConversationListReposi
 import top.role.android.feature.chat.conversation.ChatConversationRepository
 import top.role.android.feature.chat.friends.ChatFriendsRepository
 import top.role.android.feature.chat.group.ChatGroupRepository
-import top.role.android.feature.engage.EngageRepository
 import top.role.android.feature.survey.SurveyListRepository
 import top.role.android.feature.survey.detail.SurveyDetailRepository
 import top.role.android.feature.bounty.BountyListRepository
@@ -34,7 +35,7 @@ import top.role.android.feature.market.order.MarketOrderListRepository
 import top.role.android.feature.market.order.detail.MarketOrderDetailRepository
 import top.role.android.feature.membership.MembershipRepository
 import top.role.android.feature.credit.CreditsRepository
-import top.role.android.feature.entity.service.EntityServiceRepository
+import top.role.android.feature.space.service.EntityServiceRepository
 import top.role.android.core.asset.AssetUploadService
 import top.role.android.core.data.note.sync.NoteLifecycleOperationService
 
@@ -52,7 +53,8 @@ data class MainNavigationDependencies(
     val spaceListRepository: SpaceListRepository,
     val topicListRepository: TopicListRepository,
     val contentListRepository: ContentListRepository,
-    val entityDetailRepository: EntityDetailRepository,
+    val spaceDetailRepository: SpaceDetailRepository,
+    val eventDetailRepository: EventDetailRepository,
     val topicDetailRepository: TopicDetailRepository,
     val docDetailRepository: DocDetailRepository,
     val contentEngagement: ContentEngagementDependencies,
@@ -62,7 +64,6 @@ data class MainNavigationDependencies(
     val chatImagePreviewRepository: ChatImagePreviewRepository,
     val chatFriendsRepository: ChatFriendsRepository,
     val chatGroupRepository: ChatGroupRepository,
-    val engageRepository: EngageRepository,
     val surveyListRepository: SurveyListRepository,
     val surveyDetailRepository: SurveyDetailRepository,
     val bountyListRepository: BountyListRepository,
@@ -80,4 +81,5 @@ data class MainNavigationDependencies(
     val entityServiceRepository: EntityServiceRepository,
     val contentPickerRepository: ContentPickerRepository,
     val assetUploadService: AssetUploadService,
+    val assetRepository: AssetRepository,
 )

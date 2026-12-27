@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-import top.role.android.core.model.engage.MobileMarketCard
+import top.role.android.core.model.market.MobileMarketCard
 import top.role.android.core.model.market.MobileMarketListMode
 
 

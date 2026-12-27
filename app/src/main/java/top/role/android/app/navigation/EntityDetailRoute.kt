@@ -1,6 +1,6 @@
 package top.role.android.app.navigation
 
-object EntityDetailRoute {
+object SpaceDetailRoute {
     const val base = "entity-detail"
     const val typeArg = "type"
     const val idArg = "id"

@@ -66,133 +66,59 @@ class ConvexImageRemoteDataSource(
 
         val args =
             buildMap<String, Any?> {
-                put(
-                    "scene",
-                    scene.rawValue,
-                )
+                put("scene", scene.rawValue)
 
-                put(
-                    "objectKey",
-                    objectKey,
-                )
+                put("objectKey", objectKey)
 
                 providerPath
-                    ?.takeIf {
-                        it.isNotBlank()
-                    }
-                    ?.let {
-                        put(
-                            "providerPath",
-                            it,
-                        )
-                    }
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { put("providerPath", it) }
 
                 folderPath
-                    ?.takeIf {
-                        it.isNotBlank()
-                    }
-                    ?.let {
-                        put(
-                            "folderPath",
-                            it,
-                        )
-                    }
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { put("folderPath", it) }
 
                 fileName
-                    ?.takeIf {
-                        it.isNotBlank()
-                    }
-                    ?.let {
-                        put(
-                            "fileName",
-                            it,
-                        )
-                    }
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { put("fileName", it) }
 
-                put(
-                    "mime",
-                    mime,
-                )
+                put("mime", mime)
 
                 /*
                  * Convex v.number()
                  * transport 统一 Double。
                  */
                 width?.let {
-                    put(
-                        "width",
-                        it.toDouble(),
-                    )
+                    put("width", it.toDouble())
                 }
 
                 height?.let {
-                    put(
-                        "height",
-                        it.toDouble(),
-                    )
+                    put("height", it.toDouble())
                 }
 
                 bytes?.let {
-                    put(
-                        "bytes",
-                        it.toDouble(),
-                    )
+                    put("bytes", it.toDouble())
                 }
 
                 bucket
-                    ?.takeIf {
-                        it.isNotBlank()
-                    }
-                    ?.let {
-                        put(
-                            "bucket",
-                            it,
-                        )
-                    }
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { put("bucket", it) }
 
                 region
-                    ?.takeIf {
-                        it.isNotBlank()
-                    }
-                    ?.let {
-                        put(
-                            "region",
-                            it,
-                        )
-                    }
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { put("region", it) }
 
                 endpoint
-                    ?.takeIf {
-                        it.isNotBlank()
-                    }
-                    ?.let {
-                        put(
-                            "endpoint",
-                            it,
-                        )
-                    }
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { put("endpoint", it) }
 
                 cdnUrl
-                    ?.takeIf {
-                        it.isNotBlank()
-                    }
-                    ?.let {
-                        put(
-                            "cdnUrl",
-                            it,
-                        )
-                    }
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { put("cdnUrl", it) }
 
                 originUrl
-                    ?.takeIf {
-                        it.isNotBlank()
-                    }
-                    ?.let {
-                        put(
-                            "originUrl",
-                            it,
-                        )
-                    }
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { put("originUrl", it) }
             }
 
         val remote =

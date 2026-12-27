@@ -11,7 +11,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 
 import top.role.android.app.navigation.DocDetailRoute
-import top.role.android.app.navigation.EntityDetailRoute
+import top.role.android.app.navigation.SpaceDetailRoute
 import top.role.android.core.preferences.DocReadingPreset
 import top.role.android.core.auth.AuthState
 import top.role.android.app.navigation.CreditsRoute
@@ -106,7 +106,7 @@ fun NavGraphBuilder.docDetailNavGraph(
                 onSpaceClick = {
                     docDetailState.detail?.space?.let { space ->
                         navController.navigate(
-                            EntityDetailRoute.create(
+                            SpaceDetailRoute.create(
                                 type = "space",
                                 id = space.id,
                             ),
@@ -279,7 +279,7 @@ fun NavGraphBuilder.docDetailNavGraph(
                 onSpaceClick = {
                     docDetailState.detail?.space?.let { space ->
                         navController.navigate(
-                            EntityDetailRoute.create(
+                            SpaceDetailRoute.create(
                                 type = "space",
                                 id = space.id,
                             ),

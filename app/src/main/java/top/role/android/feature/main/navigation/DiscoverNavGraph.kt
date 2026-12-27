@@ -12,11 +12,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.compose.ui.platform.LocalContext
 
 import top.role.android.core.auth.AuthState
 import top.role.android.app.navigation.ContentListRoute
 import top.role.android.app.navigation.DocDetailRoute
-import top.role.android.app.navigation.EntityDetailRoute
+import top.role.android.app.navigation.SpaceDetailRoute
 import top.role.android.app.navigation.MainDestination
 import top.role.android.app.navigation.MembershipRoute
 import top.role.android.app.navigation.SlideDetailRoute
@@ -30,15 +31,15 @@ import top.role.android.feature.discover.DiscoverViewModelFactory
 import top.role.android.feature.discover.content.ContentListScreen
 import top.role.android.feature.discover.content.ContentListViewModel
 import top.role.android.feature.discover.content.ContentListViewModelFactory
-import top.role.android.feature.discover.space.SpaceListScreen
-import top.role.android.feature.discover.space.SpaceListViewModel
-import top.role.android.feature.discover.space.SpaceListViewModelFactory
+import top.role.android.feature.space.list.SpaceListScreen
+import top.role.android.feature.space.list.SpaceListViewModel
+import top.role.android.feature.space.list.SpaceListViewModelFactory
 import top.role.android.feature.discover.topic.TopicListScreen
 import top.role.android.feature.discover.topic.TopicListViewModel
 import top.role.android.feature.discover.topic.TopicListViewModelFactory
-import top.role.android.feature.entity.EntityDetailScreen
-import top.role.android.feature.entity.EntityDetailViewModel
-import top.role.android.feature.entity.EntityDetailViewModelFactory
+import top.role.android.feature.space.detail.SpaceDetailScreen
+import top.role.android.feature.space.detail.SpaceDetailViewModel
+import top.role.android.feature.space.detail.SpaceDetailViewModelFactory
 import top.role.android.feature.slide.SlideDetailScreen
 import top.role.android.feature.slide.SlideDetailViewModel
 import top.role.android.feature.slide.SlideDetailViewModelFactory
@@ -49,6 +50,8 @@ import top.role.android.feature.membership.MembershipScreen
 import top.role.android.feature.membership.MembershipViewModel
 import top.role.android.feature.membership.MembershipViewModelFactory
 import top.role.android.app.navigation.EntityServiceRoute
+import top.role.android.app.navigation.EventDetailRoute
+import top.role.android.app.navigation.MarketDetailRoute
 
 fun NavGraphBuilder.discoverNavGraph(
     navController: NavHostController,
@@ -109,7 +112,7 @@ fun NavGraphBuilder.discoverNavGraph(
             onReSignIn = onReSignIn,
             onEntityClick = { item ->
                 navController.navigate(
-                    EntityDetailRoute.create(
+                    SpaceDetailRoute.create(
                         type = "space",
                         id = item.id,
                     )
@@ -201,7 +204,7 @@ fun NavGraphBuilder.discoverNavGraph(
             state = spaceListState,
             onSpaceClick = { item ->
                 navController.navigate(
-                    EntityDetailRoute.create(
+                    SpaceDetailRoute.create(
                         type = "space",
                         id = item.id,
                     )
@@ -300,8 +303,8 @@ fun NavGraphBuilder.discoverNavGraph(
     }
 
     /*
- * Membership
- */
+     * Membership
+     */
     composable(
         route = MembershipRoute.route,
         arguments = listOf(
@@ -346,71 +349,144 @@ fun NavGraphBuilder.discoverNavGraph(
      * 1. EntityHeader：开通会员 / 会员中心
      * 2. 点击 member-only Topic / Content：后端 canOpen / lockReason 拦截。
      */
+    /*
+ * Space Detail
+ */
     composable(
-        route = EntityDetailRoute.route,
+        route = SpaceDetailRoute.route,
         arguments = listOf(
-            navArgument(EntityDetailRoute.typeArg) {
+            navArgument(SpaceDetailRoute.typeArg) {
                 type = NavType.StringType
             },
-            navArgument(EntityDetailRoute.idArg) {
+            navArgument(SpaceDetailRoute.idArg) {
                 type = NavType.StringType
             },
         ),
     ) { backStackEntry ->
+
         val type = backStackEntry.arguments
-            ?.getString(EntityDetailRoute.typeArg)
+            ?.getString(SpaceDetailRoute.typeArg)
             .orEmpty()
 
-        val id = backStackEntry.arguments
-            ?.getString(EntityDetailRoute.idArg)
-            .orEmpty()
+        val spaceId = backStackEntry.arguments
+            ?.getString(SpaceDetailRoute.idArg)
+            ?: return@composable
 
         if (type != "space") {
             return@composable
         }
 
-        val entityViewModel: EntityDetailViewModel = viewModel(
-            key = "entity:$id",
-            factory = EntityDetailViewModelFactory(
-                id = id,
-                repository = dependencies.entityDetailRepository,
-            ),
+        val context = LocalContext.current
+
+        // ViewModel
+
+        val factory = remember(
+            spaceId,
+            dependencies.spaceDetailRepository,
+        ) {
+            SpaceDetailViewModelFactory(
+                spaceId = spaceId,
+                repository = dependencies.spaceDetailRepository,
+            )
+        }
+
+        val spaceViewModel: SpaceDetailViewModel = viewModel(
+            key = "space-detail:$spaceId",
+            factory = factory,
         )
 
-        val entityDetailState by entityViewModel.uiState.collectAsStateWithLifecycle()
+        // Detail
 
-        EntityDetailScreen(
-            state = entityDetailState,
-            onMembershipClick = { spaceId -> openMembership(spaceId) },
+        val detailState by spaceViewModel
+            .detailState
+            .collectAsStateWithLifecycle()
+
+        // Published Contents
+
+        val eventState by spaceViewModel
+            .eventState
+            .collectAsStateWithLifecycle()
+
+        val topicState by spaceViewModel
+            .topicState
+            .collectAsStateWithLifecycle()
+
+        val slideState by spaceViewModel
+            .slideState
+            .collectAsStateWithLifecycle()
+
+        val docState by spaceViewModel
+            .docState
+            .collectAsStateWithLifecycle()
+
+        // Market
+
+        val marketState by spaceViewModel
+            .marketState
+            .collectAsStateWithLifecycle()
+
+        // Screen
+
+        SpaceDetailScreen(
+            detailState = detailState,
+
+            eventState = eventState,
+            topicState = topicState,
+            slideState = slideState,
+            docState = docState,
+
+            marketState = marketState,
+
+            onMembershipClick = { id ->
+                openMembership(id)
+            },
+
+            onServiceClick = { id ->
+                val isManager =
+                    detailState.detail
+                        ?.viewer
+                        ?.isManager == true
+
+                navController.navigate(
+                    EntityServiceRoute.create(
+                        spaceId = id,
+                        isManager = isManager,
+                    )
+                )
+            },
 
             onContentClick = { item ->
-                /*
-                 * 后端已经计算访问权限，
-                 * Android 不重新推导会员权限。
-                 */
-                if (!item.canOpen) {
-                    if (item.lockReason == "member_required") {
-                        openMembership(
-                            entityDetailState.detail?.entity?.id
-                        )
+
+                // 使用后端返回的访问权限
+
+                if (!item.viewer.canAccess) {
+                    when (item.viewer.reason) {
+                        "need_membership" -> {
+                            openMembership(spaceId)
+                        }
+
+                        "need_login" -> {
+                            onLogin()
+                        }
                     }
-                    return@EntityDetailScreen
+
+                    return@SpaceDetailScreen
                 }
 
-                when (item.type) {
-                    "collection" -> {
+                when (item.targetContent) {
+                    "event" -> {
                         navController.navigate(
-                            TopicDetailRoute.create(
-                                id = item.id,
+                            EventDetailRoute.create(
                                 publishId = item.publishId,
                             )
                         )
                     }
 
-                    "doc" -> {
+                    "collection" -> {
                         navController.navigate(
-                            DocDetailRoute.create(
-                                docId = item.id,
+                            TopicDetailRoute.create(
+                                id = item.targetId,
+                                publishId = item.publishId,
                             )
                         )
                     }
@@ -418,28 +494,43 @@ fun NavGraphBuilder.discoverNavGraph(
                     "slide" -> {
                         navController.navigate(
                             SlideDetailRoute.create(
-                                slideId = item.id,
+                                slideId = item.targetId,
+                            )
+                        )
+                    }
+
+                    "doc" -> {
+                        navController.navigate(
+                            DocDetailRoute.create(
+                                docId = item.targetId,
                             )
                         )
                     }
                 }
             },
 
-            onServiceClick = { spaceId ->
-                val role =
-                    entityDetailState.detail?.entity?.role
-
-                val isManager =
-                    role == "owner" || role == "admin"
-
+            onMarketClick = { listingId ->
                 navController.navigate(
-                    EntityServiceRoute.create(
-                        spaceId = spaceId,
-                        isManager = isManager,
+                    MarketDetailRoute.create(
+                        listingId = listingId,
                     )
                 )
             },
 
+            onLoadMoreContents =
+                spaceViewModel::loadMoreContents,
+
+            onRefreshContents =
+                spaceViewModel::refreshContents,
+
+            onLoadMoreMarket =
+                spaceViewModel::loadMoreMarket,
+
+            onRefreshMarket =
+                spaceViewModel::refreshMarket,
+
+            onRetryDetail =
+                spaceViewModel::retryDetail,
         )
     }
 
@@ -482,7 +573,7 @@ fun NavGraphBuilder.discoverNavGraph(
             onSpaceClick = {
                 topicDetailState.detail?.space?.let { space ->
                     navController.navigate(
-                        EntityDetailRoute.create(
+                        SpaceDetailRoute.create(
                             type = "space",
                             id = space.id,
                         )

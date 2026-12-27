@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 import top.role.android.core.model.bounty.MobileBountyListMode
-import top.role.android.core.model.engage.MobileBountyCard
+import top.role.android.core.model.bounty.MobileBountyCard
 
 
 data class BountyListUiState(

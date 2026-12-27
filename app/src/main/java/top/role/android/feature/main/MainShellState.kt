@@ -12,7 +12,7 @@ import top.role.android.app.navigation.ChatGroupCreateRoute
 import top.role.android.app.navigation.ChatGroupSettingsRoute
 import top.role.android.app.navigation.ContentListRoute
 import top.role.android.app.navigation.DocDetailRoute
-import top.role.android.app.navigation.EntityDetailRoute
+import top.role.android.app.navigation.SpaceDetailRoute
 import top.role.android.app.navigation.MainDestination
 import top.role.android.app.navigation.NoteDayRoute
 import top.role.android.app.navigation.NoteEditorRoute
@@ -33,6 +33,7 @@ import top.role.android.app.navigation.MarketOrderListRoute
 import top.role.android.app.navigation.MarketOrderDetailRoute
 import top.role.android.app.navigation.SettingsRoute
 import top.role.android.app.navigation.EntityServiceRoute
+import top.role.android.app.navigation.EventDetailRoute
 
 data class MainShellState(
     val title: String,
@@ -185,7 +186,9 @@ fun resolveMainShellState(
 
         ContentListRoute.route -> detailShell(title = "内容")
 
-        EntityDetailRoute.route -> detailShell(title = "空间")
+        SpaceDetailRoute.route -> detailShell(title = "空间")
+
+        EventDetailRoute.route -> detailShell(title = "活动")
 
         EntityServiceRoute.route -> pageOwnedShell()
 

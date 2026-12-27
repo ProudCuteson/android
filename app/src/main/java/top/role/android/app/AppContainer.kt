@@ -56,9 +56,10 @@ import top.role.android.core.data.note.ai.NoteAiRemoteDataSource
 // Discover
 import top.role.android.feature.discover.DiscoverRepository
 import top.role.android.feature.discover.content.ContentListRepository
-import top.role.android.feature.discover.space.SpaceListRepository
+import top.role.android.feature.space.list.SpaceListRepository
 import top.role.android.feature.discover.topic.TopicListRepository
-import top.role.android.feature.entity.EntityDetailRepository
+import top.role.android.feature.space.detail.SpaceDetailRepository
+import top.role.android.feature.event.detail.EventDetailRepository
 import top.role.android.feature.reading.DocDetailRepository
 import top.role.android.feature.slide.SlideDetailRepository
 import top.role.android.feature.topic.TopicDetailRepository
@@ -78,7 +79,6 @@ import top.role.android.feature.chat.friends.ChatFriendsRepository
 import top.role.android.feature.chat.group.ChatGroupRepository
 
 // Engage
-import top.role.android.feature.engage.EngageRepository
 import top.role.android.feature.survey.SurveyListRepository
 import top.role.android.feature.survey.detail.SurveyDetailRepository
 import top.role.android.feature.bounty.BountyListRepository
@@ -104,10 +104,11 @@ import top.role.android.core.preferences.AppPreferencesRepository
 import top.role.android.core.asset.AssetUploadRepository
 import top.role.android.core.asset.AssetUploadFileResolver
 import top.role.android.core.asset.AssetUploadService
+import top.role.android.core.asset.AssetRepository
 
 // Other Features
 import top.role.android.feature.banner.BannerRepository
-import top.role.android.feature.entity.service.EntityServiceRepository
+import top.role.android.feature.space.service.EntityServiceRepository
 import top.role.android.feature.content.picker.ContentPickerRepository
 import top.role.android.feature.browse.pdf.PdfDocumentLoader
 
@@ -357,8 +358,12 @@ class AppContainer(
 
 
     /*
-     * Asset Upload
+     * Asset Infrastructure
      */
+
+    val assetRepository = AssetRepository(
+        convexClient = convexClient,
+    )
 
     private val assetUploadRepository = AssetUploadRepository(
         convexClient = convexClient,
@@ -404,7 +409,11 @@ class AppContainer(
         convexClient = convexClient,
     )
 
-    val entityDetailRepository = EntityDetailRepository(
+    val spaceDetailRepository = SpaceDetailRepository(
+        convexClient = convexClient,
+    )
+
+    val eventDetailRepository = EventDetailRepository(
         convexClient = convexClient,
     )
 
@@ -469,15 +478,6 @@ class AppContainer(
     )
 
     val chatGroupRepository = ChatGroupRepository(
-        convexClient = convexClient,
-    )
-
-
-    /*
-     * Engage
-     */
-
-    val engageRepository = EngageRepository(
         convexClient = convexClient,
     )
 
@@ -570,7 +570,6 @@ class AppContainer(
         convexClient = convexClient,
     )
 
-
     /*
      * Space Service
      */
@@ -578,7 +577,6 @@ class AppContainer(
     val entityServiceRepository = EntityServiceRepository(
         convexClient = convexClient,
     )
-
 
     /*
      * Content Picker

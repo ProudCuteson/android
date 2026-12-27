@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-import top.role.android.core.model.engage.MobileSurveyCard
+import top.role.android.core.model.survey.MobileSurveyCard
 import top.role.android.core.model.survey.MobileSurveyListMode
 
 

@@ -36,7 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 import top.role.android.core.auth.AuthState
-import top.role.android.core.model.engage.MobileSurveyCard
+import top.role.android.core.model.survey.MobileSurveyCard
 import top.role.android.core.model.survey.MobileSurveyListMode
 import top.role.android.ui.auth.AuthStatusContent
 

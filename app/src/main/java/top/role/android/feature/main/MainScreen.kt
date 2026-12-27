@@ -25,6 +25,7 @@ import top.role.android.app.navigation.NoteLibraryRoute
 import top.role.android.app.navigation.SpaceListRoute
 import top.role.android.app.navigation.SettingsRoute
 import top.role.android.app.navigation.NoteAdoptionRoute
+import top.role.android.core.asset.AssetRepository
 
 import top.role.android.core.auth.AuthState
 import top.role.android.core.payment.WechatPayLauncher
@@ -44,15 +45,15 @@ import top.role.android.feature.chat.friends.ChatFriendsRepository
 import top.role.android.feature.chat.group.ChatGroupRepository
 import top.role.android.feature.discover.DiscoverRepository
 import top.role.android.feature.discover.content.ContentListRepository
-import top.role.android.feature.discover.space.SpaceListRepository
+import top.role.android.feature.space.list.SpaceListRepository
+import top.role.android.feature.event.detail.EventDetailRepository
 import top.role.android.feature.discover.topic.TopicListRepository
-import top.role.android.feature.entity.EntityDetailRepository
+import top.role.android.feature.space.detail.SpaceDetailRepository
 import top.role.android.feature.main.navigation.MainNavGraph
 import top.role.android.feature.main.navigation.MainNavigationDependencies
 import top.role.android.feature.reading.DocDetailRepository
 import top.role.android.feature.slide.SlideDetailRepository
 import top.role.android.feature.topic.TopicDetailRepository
-import top.role.android.feature.engage.EngageRepository
 import top.role.android.feature.survey.SurveyListRepository
 import top.role.android.feature.survey.detail.SurveyDetailRepository
 import top.role.android.feature.bounty.BountyListRepository
@@ -72,7 +73,7 @@ import top.role.android.feature.browse.pdf.PdfDocumentLoader
 import top.role.android.feature.content.picker.ContentPickerRepository
 import top.role.android.core.asset.AssetUploadService
 import top.role.android.core.data.note.sync.NoteLifecycleOperationService
-import top.role.android.feature.entity.service.EntityServiceRepository
+import top.role.android.feature.space.service.EntityServiceRepository
 import top.role.android.core.preferences.DocReadingPreset
 import top.role.android.feature.main.navigation.ContentEngagementDependencies
 
@@ -96,7 +97,8 @@ fun MainScreen(
     spaceListRepository: SpaceListRepository,
     topicListRepository: TopicListRepository,
     contentListRepository: ContentListRepository,
-    entityDetailRepository: EntityDetailRepository,
+    spaceDetailRepository: SpaceDetailRepository,
+    eventDetailRepository: EventDetailRepository,
     topicDetailRepository: TopicDetailRepository,
     docDetailRepository: DocDetailRepository,
     slideDetailRepository: SlideDetailRepository,
@@ -108,7 +110,6 @@ fun MainScreen(
     chatFriendsRepository: ChatFriendsRepository,
     chatGroupRepository: ChatGroupRepository,
 
-    engageRepository: EngageRepository,
     surveyListRepository: SurveyListRepository,
     surveyDetailRepository: SurveyDetailRepository,
     bountyListRepository: BountyListRepository,
@@ -127,6 +128,8 @@ fun MainScreen(
     bannerRepository: BannerRepository,
     entityServiceRepository: EntityServiceRepository,
     contentPickerRepository: ContentPickerRepository,
+
+    assetRepository: AssetRepository,
     assetUploadService: AssetUploadService,
     pdfDocumentLoader: PdfDocumentLoader,
 
@@ -209,7 +212,8 @@ fun MainScreen(
             spaceListRepository,
             topicListRepository,
             contentListRepository,
-            entityDetailRepository,
+            spaceDetailRepository,
+            eventDetailRepository,
             topicDetailRepository,
             docDetailRepository,
             slideDetailRepository,
@@ -221,7 +225,6 @@ fun MainScreen(
             chatFriendsRepository,
             chatGroupRepository,
 
-            engageRepository,
             surveyListRepository,
             surveyDetailRepository,
             bountyListRepository,
@@ -242,6 +245,7 @@ fun MainScreen(
 
             entityServiceRepository,
             contentPickerRepository,
+            assetRepository,
             assetUploadService,
 
         ) {
@@ -261,7 +265,8 @@ fun MainScreen(
                 spaceListRepository = spaceListRepository,
                 topicListRepository = topicListRepository,
                 contentListRepository = contentListRepository,
-                entityDetailRepository = entityDetailRepository,
+                spaceDetailRepository = spaceDetailRepository,
+                eventDetailRepository = eventDetailRepository,
                 topicDetailRepository = topicDetailRepository,
                 docDetailRepository = docDetailRepository,
                 slideDetailRepository = slideDetailRepository,
@@ -273,7 +278,6 @@ fun MainScreen(
                 chatFriendsRepository = chatFriendsRepository,
                 chatGroupRepository = chatGroupRepository,
 
-                engageRepository = engageRepository,
                 surveyListRepository = surveyListRepository,
                 surveyDetailRepository = surveyDetailRepository,
                 bountyListRepository = bountyListRepository,
@@ -293,6 +297,7 @@ fun MainScreen(
                 bannerRepository = bannerRepository,
                 entityServiceRepository = entityServiceRepository,
                 contentPickerRepository = contentPickerRepository,
+                assetRepository = assetRepository,
                 assetUploadService = assetUploadService,
 
             )

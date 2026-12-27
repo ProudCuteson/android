@@ -41,7 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import top.role.android.core.auth.AuthState
 import top.role.android.core.model.bounty.MobileBountyListMode
-import top.role.android.core.model.engage.MobileBountyCard
+import top.role.android.core.model.bounty.MobileBountyCard
 import top.role.android.ui.auth.AuthStatusContent
 
 // MARK: Bounty List Screen
