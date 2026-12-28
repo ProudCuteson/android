@@ -205,11 +205,13 @@ data class DocReadingTypography(
         get() = when (preset) {
 
             DocReadingPreset.Compact ->
-                DocReaderStyle.bodyLineHeight - 0.05f
+                DocReaderStyle.bodyLineHeight - 0.10f
 
-            DocReadingPreset.Standard,
-            DocReadingPreset.Relaxed ->
+            DocReadingPreset.Standard ->
                 DocReaderStyle.bodyLineHeight
+
+            DocReadingPreset.Relaxed ->
+                DocReaderStyle.bodyLineHeight + 0.10f
         }
 
     val headingLineHeight: Float

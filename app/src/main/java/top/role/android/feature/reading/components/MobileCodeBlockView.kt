@@ -1,35 +1,72 @@
 package top.role.android.feature.reading.components
 
+import android.content.ClipData
+import android.content.ClipboardManager
+
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.ContentCopy
+
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+
+import kotlinx.coroutines.delay
 
 import top.role.android.core.model.content.MobileCodeBlock
 
+import top.role.android.feature.reading.components.code.CodeSyntaxHighlighter
+import top.role.android.feature.reading.components.code.CodeSyntaxTheme
+
+import top.role.android.ui.theme.LocalTopRoleDarkTheme
 import top.role.android.ui.typography.DocReaderStyle
 import top.role.android.ui.typography.LocalDocReadingTypography
 
+
 /**
- * Doc Code Block。
+ * Doc Code Block 阅读组件。
  *
- * 使用独立的代码排版标准。
- *
- * Compact 使用紧凑字号，
- * Standard 和 Relaxed 共用标准字号。
+ * - 独立代码排版标准
+ * - 轻量语法着色
+ * - Light / Dark 颜色适配
+ * - 保留原始代码复制
+ * - 自动换行或局部横向滚动
  */
 @Composable
 fun MobileCodeBlockView(
@@ -37,24 +74,147 @@ fun MobileCodeBlockView(
     modifier: Modifier = Modifier,
 ) {
 
+    val context = LocalContext.current
+
     val typography = LocalDocReadingTypography.current
+
+    val isDark = LocalTopRoleDarkTheme.current
+
+    val colorScheme = MaterialTheme.colorScheme
+
+    val scrollState = rememberScrollState()
 
     val wrap = block.wrap == true
 
     val showLineNumbers =
         block.showLineNumbers != false
 
-    val startLine =
-        block.startLine?.toInt() ?: 1
+    // MARK: - Start Line
 
-    val scrollState = rememberScrollState()
+    val lineCountOffset =
+        (block.lines.size - 1).coerceAtLeast(0)
+
+    val startLine = (
+            block.startLine
+                ?.toDouble()
+                ?.takeIf {
+                    it.isFinite() &&
+                            it >= Int.MIN_VALUE.toDouble() &&
+                            it <= Int.MAX_VALUE.toDouble()
+                }
+                ?.toInt()
+                ?: 1
+            ).coerceAtMost(
+            Int.MAX_VALUE - lineCountOffset
+        )
+
+    // MARK: - Source Code
+
+    val sourceLines = remember(block.lines) {
+
+        block.lines.map { line ->
+
+            line.inlines.joinToString("") {
+                it.text
+            }
+        }
+    }
+
+    // MARK: - Syntax Tokens
+
+    val tokens = remember(
+        sourceLines,
+        block.language,
+    ) {
+
+        CodeSyntaxHighlighter.highlight(
+            lines = sourceLines,
+            language = block.language,
+        )
+    }
+
+    // MARK: - Highlighted Text
+
+    val plainColor = colorScheme.onSurface
+
+    val attributedLines = remember(
+        tokens,
+        isDark,
+        plainColor,
+    ) {
+
+        tokens.map { line ->
+
+            buildAnnotatedString {
+
+                for (token in line) {
+
+                    val color =
+                        CodeSyntaxTheme.foreground(
+                            kind = token.kind,
+                            isDark = isDark,
+                            plainColor = plainColor,
+                        )
+
+                    withStyle(
+                        SpanStyle(
+                            color = color,
+                        )
+                    ) {
+
+                        // 仅处理显示，不修改源代码。
+
+                        append(
+                            token.text.replace(
+                                "\t",
+                                "    ",
+                            )
+                        )
+                    }
+                }
+
+                // 保留空白代码行。
+
+                if (length == 0) {
+                    append(" ")
+                }
+            }
+        }
+    }
+
+    // MARK: - Copy State
+
+    var copyVersion by remember(
+        block.id,
+        sourceLines,
+    ) {
+        mutableIntStateOf(0)
+    }
+
+    val copied = copyVersion > 0
+
+    LaunchedEffect(
+        block.id,
+        sourceLines,
+        copyVersion,
+    ) {
+
+        if (copyVersion > 0) {
+
+            delay(
+                DocReaderStyle.codeCopyFeedbackDurationMs
+            )
+
+            copyVersion = 0
+        }
+    }
 
     // MARK: - Typography
 
     val codeStyle = typography.code
 
     val lineNumberStyle = codeStyle.copy(
-        color = MaterialTheme.colorScheme
+        color = colorScheme
             .onSurfaceVariant
             .copy(
                 alpha = DocReaderStyle.codeLineNumberAlpha,
@@ -64,8 +224,7 @@ fun MobileCodeBlockView(
     // MARK: - Line Number Width
 
     val lastLine =
-        startLine + (block.lines.size - 1)
-            .coerceAtLeast(0)
+        startLine + lineCountOffset
 
     val numberDigits = maxOf(
         startLine.toString().length,
@@ -100,39 +259,130 @@ fun MobileCodeBlockView(
         DocReaderStyle.codeLineNumberMinWidth
     }
 
+    // MARK: - Language Label
+
+    val languageLabel = block.language
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?: "Plain text"
+
     // MARK: - Container
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = RoundedCornerShape(
+            .clip(
+                RoundedCornerShape(
                     DocReaderStyle.codeCornerRadius,
-                ),
+                )
             )
-            .padding(
-                vertical = DocReaderStyle.codeVerticalPadding,
+            .background(
+                colorScheme.surfaceContainerLow,
             ),
     ) {
 
-        // MARK: - Language
+        // MARK: - Header
 
-        block.language
-            ?.takeIf { it.isNotBlank() }
-            ?.let { language ->
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = DocReaderStyle.codeHorizontalPadding,
+                    end = DocReaderStyle.codeHorizontalPadding,
+                    top = DocReaderStyle.codeHeaderTopPadding,
+                    bottom = DocReaderStyle.codeHeaderBottomPadding,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+
+            Text(
+                text = languageLabel,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelSmall,
+                color = colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            // MARK: - Copy Button
+
+            val copyColor = if (copied) {
+
+                colorScheme.primary
+
+            } else {
+
+                colorScheme.onSurfaceVariant
+            }
+
+            Row(
+                modifier = Modifier
+                    .clip(
+                        RoundedCornerShape(
+                            DocReaderStyle.codeCopyButtonCornerRadius,
+                        )
+                    )
+                    .clickable(
+                        role = Role.Button,
+                    ) {
+
+                        val clipboard =
+                            context.getSystemService(
+                                ClipboardManager::class.java
+                            )
+
+                        if (clipboard != null) {
+
+                            clipboard.setPrimaryClip(
+                                ClipData.newPlainText(
+                                    "Code",
+                                    sourceLines.joinToString("\n"),
+                                )
+                            )
+
+                            copyVersion += 1
+                        }
+                    }
+                    .heightIn(
+                        min = DocReaderStyle.codeCopyButtonMinHeight,
+                    )
+                    .padding(
+                        horizontal =
+                            DocReaderStyle.codeCopyButtonHorizontalPadding,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(
+                    DocReaderStyle.codeCopyIconSpacing,
+                ),
+            ) {
+
+                Icon(
+                    imageVector = if (copied) {
+
+                        Icons.Default.Check
+
+                    } else {
+
+                        Icons.Outlined.ContentCopy
+                    },
+                    contentDescription = null,
+                    modifier = Modifier.size(
+                        DocReaderStyle.codeCopyIconSize,
+                    ),
+                    tint = copyColor,
+                )
 
                 Text(
-                    text = language,
-                    modifier = Modifier.padding(
-                        start = DocReaderStyle.codeHorizontalPadding,
-                        end = DocReaderStyle.codeHorizontalPadding,
-                        bottom = DocReaderStyle.codeLanguageSpacing,
-                    ),
+                    text = if (copied) {
+                        "已复制"
+                    } else {
+                        "复制"
+                    },
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = copyColor,
                 )
             }
+        }
 
         // MARK: - Code Content
 
@@ -141,8 +391,11 @@ fun MobileCodeBlockView(
                 .fillMaxWidth()
                 .then(
                     if (wrap) {
+
                         Modifier
+
                     } else {
+
                         Modifier.horizontalScroll(
                             scrollState,
                         )
@@ -150,8 +403,8 @@ fun MobileCodeBlockView(
                 )
                 .padding(
                     start = DocReaderStyle.codeContentStartPadding,
-
                     end = DocReaderStyle.codeHorizontalPadding,
+                    bottom = DocReaderStyle.codeVerticalPadding,
                 ),
         ) {
 
@@ -161,73 +414,65 @@ fun MobileCodeBlockView(
 
                     Row(
                         modifier = if (wrap) {
+
                             Modifier.fillMaxWidth()
+
                         } else {
+
                             Modifier
                         },
                     ) {
 
-                        // Line Number
+                        // MARK: - Line Number
 
                         if (showLineNumbers) {
 
                             Text(
                                 text = (startLine + index)
                                     .toString(),
-                                modifier = Modifier.width(
-                                    lineNumberWidth,
-                                ),
+                                modifier = Modifier
+                                    .width(lineNumberWidth)
+                                    .alignByBaseline()
+                                    .clearAndSetSemantics { },
                                 style = lineNumberStyle,
                                 textAlign = TextAlign.End,
                                 softWrap = false,
+                                maxLines = 1,
                             )
                         }
 
-                        // Code Line
+                        // MARK: - Code Line
 
                         val lineModifier = Modifier
                             .then(
                                 if (wrap) {
+
                                     Modifier.weight(1f)
+
                                 } else {
+
                                     Modifier
                                 }
                             )
+                            .alignByBaseline()
                             .padding(
                                 start = if (showLineNumbers) {
+
                                     DocReaderStyle.codeLineNumberSpacing
+
                                 } else {
+
                                     DocReaderStyle.codeWithoutLineNumberSpacing
                                 },
                             )
 
-                        // 保留空白代码行。
-
-                        if (
-                            line.inlines.isEmpty() ||
-                            line.inlines.all {
-                                it.text.isEmpty()
-                            }
-                        ) {
-
-                            Text(
-                                text = " ",
-                                modifier = lineModifier,
-                                style = codeStyle,
-                                softWrap = wrap,
-                            )
-
-                        } else {
-
-                            MobileInlineText(
-                                inlines = line.inlines,
-                                modifier = lineModifier,
-                                baseStyle = codeStyle,
-                                textAlign = TextAlign.Left,
-                                softWrap = wrap,
-                                normalizePunctuation = false,
-                            )
-                        }
+                        Text(
+                            text = attributedLines[index],
+                            modifier = lineModifier,
+                            style = codeStyle,
+                            textAlign = TextAlign.Left,
+                            softWrap = wrap,
+                        )
                     }
                 }
             }

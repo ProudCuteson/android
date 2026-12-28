@@ -219,14 +219,21 @@ class EntityServiceRepository(
         source: EntityServiceReferenceSource,
     ): Flow<Result<EntityServiceReferenceContentResponse>> {
 
+        val args = buildMap<String, Any> {
+
+            put("serviceId", serviceId)
+            put("targetType", targetType.value)
+            put("targetId", targetId)
+            put("source", source.value)
+
+            if (targetType.value == "doc") {
+                put("target", "structured")
+            }
+        }
+
         return convexClient.subscribe(
             name = "mobile/native/content/service:getSpaceServiceReferenceContent",
-            args = mapOf(
-                "serviceId" to serviceId,
-                "targetType" to targetType.value,
-                "targetId" to targetId,
-                "source" to source.value,
-            ),
+            args = args,
         )
     }
 

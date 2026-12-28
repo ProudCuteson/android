@@ -69,6 +69,8 @@ fun EventDetailScreen(
     onCancelRegistration: () -> Unit,
     onClearRegistrationMessage: () -> Unit,
 
+    onOpenRegistrationOrder: () -> Unit,
+
     onSpaceClick: (String) -> Unit,
     onMembershipClick: (String) -> Unit,
     onReferenceClick: (MobileEventReference) -> Unit,
@@ -94,9 +96,8 @@ fun EventDetailScreen(
     ) {
         if (
             registrationState.isRegistered ||
-            registrationState.isPendingPayment ||
-            viewer?.canAccess != true ||
-            viewer.isSignedIn != true
+                registrationState.isPendingPayment ||
+                viewer?.canAccess != true || !viewer.isSignedIn
         ) {
             showRegistrationSheet = false
         }
@@ -285,6 +286,8 @@ fun EventDetailScreen(
                                     showRegistrationSheet = true
                                 },
 
+                                onOpenOrder = onOpenRegistrationOrder,
+
                                 onCancel = onCancelRegistration,
                                 onRetry = onRetryRegistration,
                             )
@@ -453,6 +456,8 @@ private fun EventRegistrationSection(
     onLogin: () -> Unit,
     onRegister: () -> Unit,
     onCancel: () -> Unit,
+    onOpenOrder: () -> Unit,
+
     onRetry: () -> Unit,
 ) {
     var showCancelConfirm by remember {
@@ -471,6 +476,9 @@ private fun EventRegistrationSection(
 
     val isPaid =
         details.registrationPayment.kind == "paid"
+
+    val canRegisterInApp =
+        details.registrationPayment.canRegisterInApp()
 
     val canCancel =
         state.isRegistered &&
@@ -544,7 +552,7 @@ private fun EventRegistrationSection(
                     details.registrationOpen &&
                     !deadlineReached &&
                     !registrationFull &&
-                    !isPaid
+                    canRegisterInApp
                 ) {
                     Button(
                         onClick = onLogin,
@@ -619,35 +627,50 @@ private fun EventRegistrationSection(
             // 收费报名待支付
 
             state.isPendingPayment -> {
+                val order = state.registration?.order
+
                 Text(
                     text = "报名待支付",
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
                 )
 
+                if (order != null) {
+                    Button(
+                        onClick = onOpenOrder,
+                        enabled = !state.isBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            if (
+                                order.paymentChannel == "app" &&
+                                order.status == "pending"
+                            ) {
+                                "前往支付"
+                            } else {
+                                "查看订单"
+                            }
+                        )
+                    }
+                } else {
+                    Text(
+                        text = "暂未获取到关联订单，请刷新报名状态。",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    TextButton(onClick = onRetry) {
+                        Text("刷新状态")
+                    }
+                }
+            }
+
+            // 收费限制
+
+            !canRegisterInApp -> {
                 Text(
-                    text = "请通过支持支付的端继续完成报名。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            !details.registrationOpen -> {
-                Text("当前未开放报名")
-            }
-
-            deadlineReached -> {
-                Text("报名已截止")
-            }
-
-            registrationFull -> {
-                Text("报名人数已满")
-            }
-
-            // 暂不开放 Android 收费报名
-
-            details.registrationPayment.kind != "free" -> {
-                Text(
-                    text = "暂不支持在 Android 端进行收费报名",
+                    text = "当前报名方式暂不可用",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -658,19 +681,19 @@ private fun EventRegistrationSection(
             else -> {
                 Button(
                     onClick = onRegister,
-
                     enabled = !state.isBusy,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        if (state.isSubmitting) {
-                            "正在报名…"
-                        } else {
-                            "立即报名"
+                        when {
+                            state.isSubmitting -> "正在报名…"
+                            isPaid -> "付费报名"
+                            else -> "立即报名"
                         }
                     )
                 }
             }
+
         }
 
         state.errorMessage?.let {
@@ -869,7 +892,7 @@ internal fun formatEventTime(
         .format(formatter)
 }
 
-private fun resolveRegistrationPrice(
+internal fun resolveRegistrationPrice(
     payment: MobileEventRegistrationPayment,
 ): String =
     when (payment.kind) {

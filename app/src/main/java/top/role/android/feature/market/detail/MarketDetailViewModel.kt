@@ -436,89 +436,109 @@ class MarketDetailViewModel(
                 purchasedOrderId = null,
             )
 
-            val result = repository.createPurchase(
+            /*
+             * 1. Create Market Order
+             */
+
+            val order = repository.createOrder(
                 request = CreateMarketPurchaseRequest(
                     listingId = listingId,
                     quantity = requestQuantity,
                     shippingInfo = shippingInfo,
                     buyerNote = buyerNote,
                 ),
-            )
+            ).getOrElse { error ->
+                failPayment(
+                    error.message ?: "CREATE_MARKET_ORDER_FAILED"
+                )
+                return@launch
+            }
 
-            result.fold(
-                onSuccess = { response ->
-                    val purchase = response.purchase
-                    val payment = response.payment
+            val orderId = order.orderId
+            val outTradeNo = order.outTradeNo
 
-                    if (
-                        !response.ok ||
-                        purchase == null ||
-                        payment == null
-                    ) {
-                        pendingOrderId = null
-                        pendingOutTradeNo = null
+            if (
+                !order.ok ||
+                orderId.isNullOrBlank() ||
+                outTradeNo.isNullOrBlank()
+            ) {
+                failPayment(
+                    order.code ?: "CREATE_MARKET_ORDER_FAILED"
+                )
+                return@launch
+            }
 
-                        _uiState.value =
-                            _uiState.value.copy(
-                                paying = false,
-                                paymentError =
-                                    response.code
-                                        ?: response.message
-                                        ?: "CREATE_MARKET_PURCHASE_FAILED",
-                            )
+            /*
+             * 2. Initialize App Payment
+             *
+             * 此时订单已经存在。
+             * 即使初始化支付失败，也保留服务端订单。
+             */
 
-                        return@fold
-                    }
+            val prepay = repository.beginAppPayment(
+                orderId = orderId,
+                outTradeNo = outTradeNo,
+            ).getOrElse { error ->
+                failPayment(
+                    error.message ?: "APP_PAYMENT_FAILED"
+                )
+                return@launch
+            }
 
-                    /*
-                     * 订单已经真实存在。
-                     */
+            val payment = prepay.payment
 
-                    pendingOrderId = purchase.orderId
-                    pendingOutTradeNo = purchase.outTradeNo
+            if (!prepay.ok || payment == null) {
+                failPayment(
+                    prepay.code ?: "APP_PAYMENT_FAILED"
+                )
+                return@launch
+            }
 
-                    val launchResult =
-                        wechatPayLauncher.launch(payment)
+            /*
+             * Validate payment order identity
+             */
 
-                    launchResult
-                        .exceptionOrNull()
-                        ?.let { error ->
-                            /*
-                             * 微信未成功拉起，
-                             * 但 pending order 仍保留在服务端。
-                             */
+            if (
+                prepay.orderId != orderId ||
+                prepay.outTradeNo != outTradeNo
+            ) {
+                failPayment("PAYMENT_ORDER_MISMATCH")
+                return@launch
+            }
 
-                            pendingOrderId = null
-                            pendingOutTradeNo = null
+            /*
+             * 3. Launch WeChat
+             *
+             * 仅在真正准备调起微信时，
+             * 记录本次微信支付对应的订单。
+             */
 
-                            _uiState.value =
-                                _uiState.value.copy(
-                                    paying = false,
-                                    confirming = false,
-                                    paymentError =
-                                        error.message
-                                            ?: "WECHAT_PAY_LAUNCH_FAILED",
-                                )
-                        }
-                },
+            pendingOrderId = orderId
+            pendingOutTradeNo = outTradeNo
 
-                onFailure = { error ->
-                    pendingOrderId = null
-                    pendingOutTradeNo = null
+            val launchResult = wechatPayLauncher.launch(payment)
 
-                    _uiState.value =
-                        _uiState.value.copy(
-                            paying = false,
-                            confirming = false,
-                            paymentError =
-                                error.message
-                                    ?: "CREATE_MARKET_PURCHASE_FAILED",
-                        )
-                },
-            )
+            launchResult.exceptionOrNull()?.let { error ->
+                failPayment(
+                    error.message ?: "WECHAT_PAY_LAUNCH_FAILED"
+                )
+            }
         }
+
     }
 
+    private fun failPayment(
+        code: String,
+    ) {
+        pendingOrderId = null
+        pendingOutTradeNo = null
+
+        _uiState.value = _uiState.value.copy(
+            paying = false,
+            confirming = false,
+            paymentError = code,
+        )
+    }
 
     /*
      * ------------------------------------------------

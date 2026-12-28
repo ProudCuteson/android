@@ -517,8 +517,8 @@ class AppContainer(
 
     val marketOrderDetailRepository = MarketOrderDetailRepository(
         convexClient = convexClient,
+        appHttpClient = appHttpClient,
     )
-
 
     /*
      * Membership

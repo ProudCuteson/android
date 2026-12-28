@@ -35,6 +35,9 @@ data class MobileEventRegistrationOrder(
     val totalPriceCents: Double,
     val currency: String,
 
+    val paymentProvider: String? = null,
+    val paymentChannel: String? = null,
+
     val dueAt: Double? = null,
     val paidAt: Double? = null,
 )

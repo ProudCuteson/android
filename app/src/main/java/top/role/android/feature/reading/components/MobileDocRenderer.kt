@@ -38,7 +38,10 @@ import top.role.android.core.model.content.MobileChartBlock
 import top.role.android.core.model.content.MobileDisclosureBlock
 import top.role.android.core.model.content.MobileDividerBlock
 import top.role.android.core.model.content.MobileSoftBreakBlock
+import top.role.android.core.model.content.MobileFlowFigureBlock
 
+import top.role.android.feature.reading.components.flow.MobileFlowBlockView
+import top.role.android.core.model.content.MobileFormulaBlock
 import top.role.android.ui.typography.DocReaderStyle
 import top.role.android.ui.typography.LocalDocReadingTypography
 
@@ -143,6 +146,19 @@ fun MobileRenderBlockView(
                 MobileChartBlockView(
                     block = block,
                     runtime = charts[block.chartId],
+                )
+            }
+
+            is MobileFormulaBlock -> {
+
+                MobileFormulaBlockView(
+                    block = block,
+                )
+            }
+
+            is MobileFlowFigureBlock -> {
+                MobileFlowBlockView(
+                    block = block,
                 )
             }
 
@@ -255,24 +271,13 @@ private fun MobileQuoteBlockView(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .background(
-                color = MaterialTheme.colorScheme
-                    .surfaceContainerLow,
-
-                shape = RoundedCornerShape(
-                    DocReaderStyle.quoteCornerRadius,
-                ),
-            )
             .padding(
-                horizontal =
-                    DocReaderStyle.quotePaddingHorizontal,
-
-                vertical =
-                    DocReaderStyle.quotePaddingVertical,
+                vertical = DocReaderStyle.quotePaddingVertical,
             ),
-
         verticalAlignment = Alignment.Top,
     ) {
+
+        // Quote Indicator
 
         Box(
             modifier = Modifier
@@ -284,10 +289,8 @@ private fun MobileQuoteBlockView(
                     color = MaterialTheme.colorScheme
                         .primary
                         .copy(
-                            alpha =
-                                DocReaderStyle.quoteIndicatorAlpha,
+                            alpha = DocReaderStyle.quoteIndicatorAlpha,
                         ),
-
                     shape = RoundedCornerShape(
                         DocReaderStyle.quoteIndicatorCornerRadius,
                     ),
@@ -300,17 +303,15 @@ private fun MobileQuoteBlockView(
             ),
         )
 
+        // Quote Content
+
         MobileInlineText(
             inlines = block.inlines,
-
             modifier = Modifier.weight(1f),
-
             baseStyle = typography.quote,
-
             textAlign = resolveMobileTextAlign(
                 block.align,
             ),
-
             fontScale = typography.fontScale,
         )
     }
@@ -384,6 +385,16 @@ private fun MobileListBlockView(
 
             key(item.id) {
 
+                val markerWidth =
+                    if (block.listKind == "bulleted") {
+
+                        DocReaderStyle.listBulletMarkerMinWidth
+
+                    } else {
+
+                        DocReaderStyle.listMarkerMinWidth
+                    }
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -399,10 +410,13 @@ private fun MobileListBlockView(
                         text = marker,
 
                         modifier = Modifier
+
+                            .alignByBaseline()
+
                             .widthIn(
-                                min = DocReaderStyle
-                                    .listMarkerMinWidth,
+                                min = markerWidth,
                             )
+
                             .padding(
                                 end = DocReaderStyle
                                     .listMarkerSpacing,
@@ -424,7 +438,9 @@ private fun MobileListBlockView(
                         Text(
                             text = " ",
 
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .alignByBaseline(),
 
                             style = style,
                         )
@@ -434,7 +450,9 @@ private fun MobileListBlockView(
                         MobileInlineText(
                             inlines = item.inlines,
 
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .alignByBaseline(),
 
                             baseStyle = style,
 
@@ -447,6 +465,7 @@ private fun MobileListBlockView(
                     }
                 }
             }
+
         }
     }
 }

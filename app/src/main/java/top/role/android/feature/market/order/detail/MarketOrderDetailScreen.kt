@@ -30,7 +30,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.Composable
 
 import androidx.compose.ui.Alignment
@@ -67,6 +74,10 @@ fun MarketOrderDetailScreen(
 
     onBack: () -> Unit,
     onProductClick: (String) -> Unit,
+
+    onContinuePayment: () -> Unit,
+    onCancelOrder: () -> Unit,
+
     onRetry: () -> Unit,
 ) {
     AuthStatusContent(
@@ -86,6 +97,8 @@ fun MarketOrderDetailScreen(
                 state = state,
                 onBack = onBack,
                 onProductClick = onProductClick,
+                onContinuePayment = onContinuePayment,
+                onCancelOrder = onCancelOrder,
                 onRetry = onRetry,
             )
         }
@@ -105,6 +118,8 @@ private fun MarketOrderDetailContentScreen(
     state: MarketOrderDetailUiState,
     onBack: () -> Unit,
     onProductClick: (String) -> Unit,
+    onContinuePayment: () -> Unit,
+    onCancelOrder: () -> Unit,
     onRetry: () -> Unit,
 ) {
     Scaffold(
@@ -157,8 +172,11 @@ private fun MarketOrderDetailContentScreen(
             state.order != null -> {
                 MarketOrderDetailContent(
                     order = state.order,
+                    state = state,
                     modifier = Modifier.padding(innerPadding),
                     onProductClick = onProductClick,
+                    onContinuePayment = onContinuePayment,
+                    onCancelOrder =onCancelOrder,
                 )
             }
 
@@ -184,8 +202,11 @@ private fun MarketOrderDetailContentScreen(
 @Composable
 private fun MarketOrderDetailContent(
     order: MobileMarketOrderDetail,
+    state: MarketOrderDetailUiState,
     modifier: Modifier = Modifier,
     onProductClick: (String) -> Unit,
+    onContinuePayment: () -> Unit,
+    onCancelOrder: () -> Unit,
 ) {
     Column(
         modifier = modifier
@@ -199,12 +220,24 @@ private fun MarketOrderDetailContent(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
 
+        // 商品
+
         OrderProductCard(
             order = order,
             onClick = {
                 onProductClick(order.listingId)
             },
         )
+
+        // 订单操作
+
+        OrderActionSection(
+            state = state,
+            onContinuePayment = onContinuePayment,
+            onCancelOrder = onCancelOrder,
+        )
+
+        // 履约信息
 
         order.fulfillment
             ?.takeIf { it.hasDisplayContent() }
@@ -215,13 +248,19 @@ private fun MarketOrderDetailContent(
                 )
             }
 
+        // 收货信息
+
         order.shippingInfo?.let { shippingInfo ->
             OrderShippingCard(
                 shippingInfo = shippingInfo,
             )
         }
 
+        // 订单信息
+
         OrderInfoCard(order = order)
+
+        // 买家备注
 
         order.buyerNote
             ?.takeIf { it.isNotBlank() }
@@ -234,6 +273,8 @@ private fun MarketOrderDetailContent(
                     )
                 }
             }
+
+        // 卖家信息
 
         order.sellerSpace?.let { sellerSpace ->
             OrderSectionCard(title = "卖家信息") {
@@ -268,7 +309,6 @@ private fun MarketOrderDetailContent(
         Spacer(modifier = Modifier.height(32.dp))
     }
 }
-
 
 /*
  * ================================================================
@@ -364,7 +404,6 @@ private fun MobileMarketOrderFulfillment.hasDisplayContent(): Boolean {
             !deliveryTrackingNo.isNullOrBlank() ||
             !deliveryContent.isNullOrBlank()
 }
-
 
 @Composable
 private fun OrderFulfillmentCard(
@@ -488,7 +527,6 @@ private fun OrderShippingCard(
     }
 }
 
-
 /*
  * ================================================================
  * Order Information
@@ -504,7 +542,7 @@ private fun OrderInfoCard(
         order.outTradeNo
             ?.takeIf { it.isNotBlank() }
             ?.let { outTradeNo ->
-                OrderDetailRow(
+                OrderDetailBlock(
                     label = "订单号",
                     value = outTradeNo,
                 )
@@ -525,13 +563,16 @@ private fun OrderInfoCard(
             }
 
         OrderDetailRow(
-            label = "实付金额",
+            label = if ((order.paidAt ?: 0.0) > 0.0) {
+                "实付金额"
+            } else {
+                "订单金额"
+            },
             value = order.totalPrice,
             valueEmphasis = true,
         )
     }
 }
-
 
 /*
  * ================================================================
@@ -574,7 +615,6 @@ private fun OrderSectionCard(
         }
     }
 }
-
 
 /*
  * ================================================================
@@ -643,6 +683,135 @@ private fun OrderDetailBlock(
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+/*
+ * ================================================================
+ * Order Action
+ * ================================================================
+ */
+
+
+@Composable
+private fun OrderActionSection(
+    state: MarketOrderDetailUiState,
+    onContinuePayment: () -> Unit,
+    onCancelOrder: () -> Unit,
+) {
+    val hasActions =
+        state.canContinuePayment || state.canCancel
+
+    if (
+        !hasActions &&
+        state.actionError == null &&
+        state.actionMessage == null
+    ) {
+        return
+    }
+
+    var showCancelDialog by remember {
+        mutableStateOf(false)
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+
+        if (hasActions) {
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+
+                if (state.canCancel) {
+                    OutlinedButton(
+                        modifier = Modifier.weight(1f),
+                        enabled = !state.actionInProgress,
+                        onClick = {
+                            showCancelDialog = true
+                        },
+                    ) {
+                        Text(
+                            text = if (state.cancelling) {
+                                "正在取消..."
+                            } else {
+                                "取消订单"
+                            },
+                        )
+                    }
+                }
+
+                if (state.canContinuePayment) {
+                    Button(
+                        modifier = Modifier.weight(1f),
+                        enabled = !state.actionInProgress,
+                        onClick = onContinuePayment,
+                    ) {
+                        Text(
+                            text = when {
+                                state.paying -> "正在支付..."
+                                state.confirming -> "确认中..."
+                                else -> "继续支付"
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
+        state.actionError?.let { error ->
+            Text(
+                text = error,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+
+        state.actionMessage?.let { message ->
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+
+    if (showCancelDialog && state.canCancel) {
+        AlertDialog(
+            onDismissRequest = {
+                showCancelDialog = false
+            },
+            title = {
+                Text("取消订单")
+            },
+            text = {
+                Text("确定取消这笔订单吗？取消后将无法继续支付该订单。")
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.actionInProgress,
+                    onClick = {
+                        showCancelDialog = false
+                        onCancelOrder()
+                    },
+                ) {
+                    Text("确认取消")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showCancelDialog = false
+                    },
+                ) {
+                    Text("返回")
+                }
+            },
         )
     }
 }

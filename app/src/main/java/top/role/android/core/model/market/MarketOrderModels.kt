@@ -82,3 +82,19 @@ data class MobileMarketOrderCard(
     val createdAt: Double = 0.0,
     val updatedAt: Double = 0.0,
 )
+
+@Serializable
+data class CancelMarketOrderRequest(
+    val orderId: String,
+)
+
+@Serializable
+data class CancelMarketOrderResponse(
+    val ok: Boolean = false,
+    val code: String? = null,
+
+    val orderId: String? = null,
+    val status: String? = null,
+
+    val alreadyClosed: Boolean? = null,
+)

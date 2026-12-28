@@ -39,6 +39,7 @@ data class EventPdfUiState(
 data class EventRegistrationUiState(
     val registration: MobileEventRegistration? = null,
 
+    val paymentOrderId: String? = null,
     val isLoading: Boolean = false,
     val hasLoaded: Boolean = false,
 
@@ -314,11 +315,8 @@ class EventDetailViewModel(
     private fun stopRegistrationObservation() {
         registrationJob?.cancel()
         registrationJob = null
-
         registrationEventId = null
-
-        _registrationState.value =
-            EventRegistrationUiState()
+        _registrationState.value = EventRegistrationUiState()
     }
 
     fun retryRegistration() {
@@ -365,12 +363,10 @@ class EventDetailViewModel(
             return
         }
 
-        // 本阶段仅开放免费报名。
-        // 先确认 registrationPayment.kind 的免费枚举值。
-        if (details.registrationPayment.kind != "free") {
+        if (!details.registrationPayment.canRegisterInApp()) {
             _registrationState.update {
                 it.copy(
-                    errorMessage = "暂不支持收费活动报名",
+                    errorMessage = "当前报名方式暂不可用",
                 )
             }
             return
@@ -535,6 +531,34 @@ class EventDetailViewModel(
                     }
                 }
             }
+        }
+    }
+
+    fun openRegistrationOrder() {
+        val state = _registrationState.value
+
+        if (!state.hasLoaded || state.isBusy) {
+            return
+        }
+
+        val orderId = state.registration
+            ?.order
+            ?.orderId
+            ?.takeIf { it.isNotBlank() }
+            ?: return
+
+        _registrationState.update {
+            it.copy(
+                paymentOrderId = orderId,
+            )
+        }
+    }
+
+    fun consumePaymentOrder() {
+        _registrationState.update {
+            it.copy(
+                paymentOrderId = null,
+            )
         }
     }
 

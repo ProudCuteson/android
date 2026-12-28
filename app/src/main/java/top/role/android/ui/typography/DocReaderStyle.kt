@@ -29,7 +29,8 @@ object DocReaderStyle {
 
     // MARK: - Line Height
 
-    const val bodyLineHeight = 1.50f
+    // 基准值
+    const val bodyLineHeight = 1.70f
     const val headingLineHeight = 1.25f
     const val captionLineHeight = 1.35f
 
@@ -125,12 +126,10 @@ object DocReaderStyle {
     // MARK: - Quote
 
     val quote = body
-    val quotePaddingHorizontal = 14.dp
-    val quotePaddingVertical = 12.dp
-    val quoteCornerRadius = 12.dp
-    val quoteIndicatorWidth = 4.dp
+    val quotePaddingVertical = 4.dp
+    val quoteIndicatorWidth = 3.dp
     val quoteIndicatorCornerRadius = 999.dp
-    const val quoteIndicatorAlpha = 0.45f
+    const val quoteIndicatorAlpha = 0.55f
     val quoteContentSpacing = 12.dp
 
     // MARK: - Caption
@@ -154,16 +153,39 @@ object DocReaderStyle {
         lineHeight = 25.sp,
         letterSpacing = 0.sp,
     )
+
     val compactCode = code.copy(
         fontSize = 14.sp,
         lineHeight = 22.sp,
     )
+
+    // MARK: - Code Container
+
     val codeCornerRadius = 12.dp
     val codeVerticalPadding = 12.dp
     val codeHorizontalPadding = 14.dp
-    val codeLanguageSpacing = 8.dp
     val codeContentStartPadding = 10.dp
-    // Code - Line Number
+
+    // 保留已有参数。
+
+    val codeLanguageSpacing = 8.dp
+
+    // MARK: - Code Header
+
+    val codeHeaderTopPadding = 6.dp
+    val codeHeaderBottomPadding = 4.dp
+
+    // MARK: - Code Copy
+
+    val codeCopyIconSize = 14.dp
+    val codeCopyIconSpacing = 4.dp
+    val codeCopyButtonMinHeight = 36.dp
+    val codeCopyButtonHorizontalPadding = 6.dp
+    val codeCopyButtonCornerRadius = 8.dp
+    const val codeCopyFeedbackDurationMs = 1500L
+
+    // MARK: - Code Line Number
+
     const val codeLineNumberAlpha = 0.5f
     val codeLineNumberMinWidth = 34.dp
     val codeLineNumberExtraWidth = 12.dp
@@ -177,13 +199,10 @@ object DocReaderStyle {
     // MARK: - List
 
     val listItemSpacing = 8.dp
-
     val listIndentWidth = 16.dp
-
     val listMarkerMinWidth = 30.dp
-
+    val listBulletMarkerMinWidth = 22.dp
     val listMarkerSpacing = 4.dp
-
     const val listMaxVisualIndent = 4
 
     // MARK: - Image
@@ -227,6 +246,38 @@ object DocReaderStyle {
     val chartCaptionSpacing = imageCaptionSpacing
     val chartCaptionHorizontalPadding = imageCaptionHorizontalPadding
 
+    // MARK: - Flow
+
+    val flowCaptionSpacing = imageCaptionSpacing
+
+    val flowCaptionHorizontalPadding =
+        imageCaptionHorizontalPadding
+
+    val flowPlaceholderHeight = 80.dp
+
+    val flowPreviewPadding = 16.dp
+
+    val flowPreviewIndicatorSpacing = 4.dp
+
+    val flowPreviewIndicatorPadding = 6.dp
+
+    val flowPreviewIndicatorSize = 14.dp
+
+    // MARK: - Formula
+
+    const val formulaSizeScale = 0.85f
+
+    val formulaFallback = TextStyle(
+        fontSize = 13.sp,
+        fontFamily = FontFamily.Monospace,
+    )
+
+    val formulaLoadingIndicatorSize =
+        imageLoadingIndicatorSize
+
+    val formulaLoadingIndicatorStrokeWidth =
+        imageLoadingIndicatorStrokeWidth
+
     // MARK: - Disclosure
 
     val disclosureTitle = body.copy(
@@ -248,12 +299,10 @@ object DocReaderStyle {
     // MARK: - Divider
 
     val dividerThickness = 1.dp
-
     const val dividerMaxSpacing = 48.0
 
     // MARK: - SoftBreak
 
     val inlineSoftBreakHeight = 4.dp
-
     val softBreakHeight = 12.dp
 }

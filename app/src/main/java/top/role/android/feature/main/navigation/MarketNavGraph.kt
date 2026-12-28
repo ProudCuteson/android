@@ -283,10 +283,11 @@ fun NavGraphBuilder.marketNavGraph(
     }
 
     /*
-  * ================================================================
-  * Market Order Detail
-  * ================================================================
-  */
+     * ================================================================
+     * Market Order Detail
+     * ================================================================
+     */
+
     composable(
         route = MarketOrderDetailRoute.route,
         arguments = listOf(
@@ -303,10 +304,12 @@ fun NavGraphBuilder.marketNavGraph(
         val factory = remember(
             orderId,
             dependencies.marketOrderDetailRepository,
+            dependencies.wechatPayLauncher,
         ) {
             MarketOrderDetailViewModel.factory(
                 orderId = orderId,
                 repository = dependencies.marketOrderDetailRepository,
+                wechatPayLauncher = dependencies.wechatPayLauncher,
             )
         }
 
@@ -357,6 +360,9 @@ fun NavGraphBuilder.marketNavGraph(
                     )
                 )
             },
+
+            onContinuePayment = marketOrderDetailViewModel::continuePayment,
+            onCancelOrder = marketOrderDetailViewModel::cancelOrder,
 
             onRetry = marketOrderDetailViewModel::retry,
         )

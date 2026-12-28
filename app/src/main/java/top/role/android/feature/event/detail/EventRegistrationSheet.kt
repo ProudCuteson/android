@@ -79,6 +79,7 @@ fun EventRegistrationSheet(
         (!requireName || name.isNotBlank()) &&
                 (!requireMobile || mobile.isNotBlank()) &&
                 (!requireEmail || email.isNotBlank()) &&
+                details.registrationPayment.canRegisterInApp() &&
                 state.hasLoaded &&
                 state.registration == null &&
                 !state.isBusy
@@ -121,6 +122,18 @@ fun EventRegistrationSheet(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            if (details.registrationPayment.kind == "paid") {
+                Text(
+                    text = "报名费用：${
+                        resolveRegistrationPrice(
+                            details.registrationPayment
+                        )
+                    }",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
 
             config?.note
                 ?.takeIf { it.isNotBlank() }
@@ -330,10 +343,13 @@ fun EventRegistrationSheet(
                 },
             ) {
                 Text(
-                    if (state.isSubmitting) {
-                        "正在提交…"
-                    } else {
-                        "确认报名"
+                    when {
+                        state.isSubmitting -> "正在提交…"
+
+                        details.registrationPayment.kind == "paid" ->
+                            "确认报名并前往支付"
+
+                        else -> "确认报名"
                     }
                 )
             }

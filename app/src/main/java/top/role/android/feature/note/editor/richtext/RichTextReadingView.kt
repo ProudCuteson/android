@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,6 +42,9 @@ fun RichTextReadingView(
     modifier: Modifier = Modifier,
     onChecklistChange: ((lineId: String, checked: Boolean) -> Unit)? = null,
 ) {
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
 
@@ -80,44 +85,107 @@ fun RichTextReadingView(
             }
 
             if (marker != null || isChecklist) {
-                val indent = (list?.indent?.toInt() ?: 0).coerceIn(0, 8)
+
+                val indent = (list?.indent?.toInt() ?: 0)
+                    .coerceIn(
+                        0,
+                        RichTextTypography.listMaxIndent,
+                    )
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = (indent * 16).dp),
+                        .padding(
+                            start = RichTextTypography.listIndentWidth *
+                                    indent.toFloat(),
+                        ),
                     verticalAlignment = Alignment.Top,
                 ) {
+
                     if (isChecklist) {
+
+                        // Checklist 暂时沿用原来的布局。
+
                         Checkbox(
                             checked = list?.checked == true,
+
                             onCheckedChange = onChecklistChange?.let { callback ->
-                                { checked -> callback(line.id, checked) }
+                                { checked ->
+                                    callback(line.id, checked)
+                                }
                             },
+
                             modifier = Modifier.size(40.dp),
                         )
+
                     } else {
+
+                        // Bullet 使用较窄的标记区域。
+                        // Numbered 保留更宽的空间。
+
+                        val prefix = RichTextTypography.markerPrefix(
+                            marker.orEmpty()
+                        )
+
+                        val markerWidthPx = RichTextTypography.markerWidthPx(
+                            prefix = prefix,
+                            style = style,
+                            textMeasurer = textMeasurer,
+                        )
+
+                        val markerWidth = with(density) {
+                            markerWidthPx.toDp()
+                        }
+
                         Text(
                             text = marker.orEmpty(),
-                            modifier = Modifier.width(28.dp),
+
+                            modifier = Modifier
+                                .width(markerWidth)
+                                .alignByBaseline(),
+
                             style = style,
+
                             color = colors.onSurfaceVariant,
+
+                            softWrap = false,
                         )
+
                     }
 
                     Text(
-                        text = if (text.isEmpty()) AnnotatedString(" ") else text,
+                        text = if (text.isEmpty()) {
+                            AnnotatedString(" ")
+                        } else {
+                            text
+                        },
+
                         modifier = Modifier
                             .weight(1f)
-                            .then(if (isChecklist) Modifier.padding(top = 7.dp) else Modifier),
+                            .then(
+                                if (isChecklist) {
+                                    Modifier.padding(top = 7.dp)
+                                } else {
+                                    Modifier.alignByBaseline()
+                                }
+                            ),
+
                         style = style,
+
                         color = colors.onSurface,
+
                         textAlign = align,
                     )
                 }
+
             } else if (text.isEmpty()) {
-                // 保留用户输入的空段落，但不占满一整行正文高度。
-                Spacer(Modifier.height(12.dp))
+
+                Spacer(
+                    Modifier.height(12.dp)
+                )
+
             } else {
+
                 Text(
                     text = text,
                     modifier = Modifier.fillMaxWidth(),
@@ -126,6 +194,7 @@ fun RichTextReadingView(
                     textAlign = align,
                 )
             }
+
         }
     }
 }
@@ -134,43 +203,12 @@ private fun readingLineStyle(
     line: BlockLine,
     base: TextStyle,
 ): TextStyle {
-    val style = when (line.variant) {
-        "title" -> base.copy(
-            fontSize = 25.sp,
-            fontWeight = FontWeight.Bold,
-            lineHeight = 36.sp,
-        )
-        "h1" -> base.copy(
-            fontSize = 23.sp,
-            fontWeight = FontWeight.Bold,
-            lineHeight = 33.sp,
-        )
-        "h2" -> base.copy(
-            fontSize = 20.sp,
-            fontWeight = FontWeight.SemiBold,
-            lineHeight = 30.sp,
-        )
-        "h3" -> base.copy(
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold,
-            lineHeight = 28.sp,
-        )
-        "small" -> base.copy(
-            fontSize = 12.sp,
-            lineHeight = 19.sp,
-        )
-        "caption" -> base.copy(
-            fontSize = 11.sp,
-            lineHeight = 18.sp,
-        )
-        else -> base.copy(
-            fontSize = 18.sp,
-            lineHeight = 24.sp,
-        )
-    }
 
-    // 尊重 BlockLine 中用户明确设置的行高倍率。
-    return style
+    return RichTextTypography.resolve(
+        variant = line.variant,
+        lineHeight = line.lineHeight,
+        base = base,
+    )
 }
 
 private fun readingAnnotatedText(line: BlockLine): AnnotatedString {

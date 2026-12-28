@@ -23,7 +23,7 @@ import top.role.android.app.navigation.PdfReaderRoute
 import top.role.android.app.navigation.SpaceDetailRoute
 
 import top.role.android.feature.event.components.EventMediaGallery
-
+import top.role.android.app.navigation.MarketOrderDetailRoute
 import top.role.android.feature.event.detail.EventDetailScreen
 import top.role.android.feature.event.detail.EventDetailViewModel
 import top.role.android.feature.event.detail.EventDetailViewModelFactory
@@ -82,6 +82,24 @@ fun NavGraphBuilder.eventNavGraph(
             .registrationState
             .collectAsStateWithLifecycle()
 
+        LaunchedEffect(registrationState.paymentOrderId) {
+            val orderId = registrationState.paymentOrderId
+                ?: return@LaunchedEffect
+
+            eventViewModel.consumePaymentOrder()
+
+            if (
+                navController.currentBackStackEntry ==
+                backStackEntry
+            ) {
+                navController.navigate(
+                    MarketOrderDetailRoute.create(
+                        orderId = orderId,
+                    )
+                )
+            }
+        }
+
         // PDF State
 
         val pdfState by eventViewModel
@@ -136,6 +154,9 @@ fun NavGraphBuilder.eventNavGraph(
             onClearRegistrationMessage =
                 eventViewModel::clearRegistrationMessage,
 
+            onOpenRegistrationOrder =
+                eventViewModel::openRegistrationOrder,
+
             // Space
 
             onSpaceClick = { spaceId ->
@@ -158,6 +179,7 @@ fun NavGraphBuilder.eventNavGraph(
                     )
                 )
             },
+
 
             // Reference
 
