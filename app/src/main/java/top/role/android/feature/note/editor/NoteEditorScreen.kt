@@ -62,7 +62,6 @@ import kotlinx.coroutines.launch
 
 import top.role.android.core.database.note.repository.LocalNoteRepository
 
-import top.role.android.core.data.image.ImageRepository
 import top.role.android.core.data.note.NoteImageService
 import top.role.android.core.data.note.ai.NoteAiMode
 import top.role.android.core.data.note.ai.NoteAiRemoteDataSource
@@ -75,6 +74,7 @@ import top.role.android.feature.note.editor.richtext.RichTextEditorState
 import top.role.android.feature.note.editor.richtext.RichTextToolbar
 import top.role.android.feature.note.editor.richtext.RichTextReadingView
 
+private const val NOTE_AI_UI_ENABLED = false
 
 @Composable
 fun NoteEditorRoute(
@@ -400,7 +400,12 @@ fun NoteEditorScreen(
         }
     }
 
-    if (showAiPanel && state.isEditing && !hasConflict) {
+    if (
+        NOTE_AI_UI_ENABLED &&
+        showAiPanel &&
+        state.isEditing &&
+        !hasConflict
+    ) {
         ModalBottomSheet(
             onDismissRequest = { showAiPanel = false },
         ) {
@@ -581,18 +586,23 @@ private fun NoteEditingContent(
             state = state,
             onSetDayKey = onSetDayKey,
         )
+
         if (
             !state.errorMessage.isNullOrBlank()
         ) {
             Spacer(modifier = Modifier.height(10.dp))
             EditorInlineError( message = state.errorMessage)
         }
+
         Spacer(Modifier.height(12.dp))
+
         HorizontalDivider(
             thickness = 0.5.dp,
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
         )
+
         Spacer(Modifier.height(18.dp))
+
         BasicTextField(
             state = titleState,
             modifier = Modifier.fillMaxWidth(),
@@ -632,28 +642,35 @@ private fun NoteEditingContent(
 
         RichTextEditorField(editor = richEditor)
 
-        Spacer(modifier = Modifier.height(16.dp))
+        if (NOTE_AI_UI_ENABLED) {
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.035f),
-                    shape = RoundedCornerShape(14.dp),
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        color = MaterialTheme.colorScheme
+                            .onSurface.copy(alpha = 0.035f),
+                        shape = RoundedCornerShape(14.dp),
+                    )
+                    .padding(
+                        horizontal = 14.dp,
+                        vertical = 14.dp,
+                    ),
+            ) {
+                NoteAiToolbar(
+                    running = state.aiRunning,
+                    suggestion = state.aiSuggestion,
+                    suggestionMode = state.aiSuggestionMode,
+                    errorMessage = state.aiErrorMessage,
+                    onRunAi = onRunAi,
+                    onReplaceText = onReplaceTextWithAi,
+                    onAppendText = onAppendAiToText,
+                    onUseAsTitle = onUseAiAsTitle,
+                    onDismissSuggestion = onDismissAiSuggestion,
                 )
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-        ) {
-            NoteAiToolbar(
-                running = state.aiRunning,
-                suggestion = state.aiSuggestion,
-                suggestionMode = state.aiSuggestionMode,
-                errorMessage = state.aiErrorMessage,
-                onRunAi = onRunAi,
-                onReplaceText = onReplaceTextWithAi,
-                onAppendText = onAppendAiToText,
-                onUseAsTitle = onUseAiAsTitle,
-                onDismissSuggestion = onDismissAiSuggestion,
-            )
+            }
         }
 
     }

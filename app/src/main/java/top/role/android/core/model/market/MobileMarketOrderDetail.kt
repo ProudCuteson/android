@@ -21,6 +21,8 @@ data class MobileMarketOrderDetail(
     val productId: String = "",
     val sellerSpaceId: String = "",
 
+    val canViewListing: Boolean = false,
+
     val title: String = "",
     val subtitle: String? = null,
     val cover: String? = null,

@@ -114,7 +114,6 @@ fun MarketDetailScreen(
 
             else -> {
                 MarketDetailError(
-                    message = state.errorMessage ?: "单品不可用",
                     onRetry = onRetry,
                 )
             }
@@ -534,7 +533,6 @@ private fun MarketDetailLoading() {
 
 @Composable
 private fun MarketDetailError(
-    message: String,
     onRetry: () -> Unit,
 ) {
     Column(
@@ -551,12 +549,6 @@ private fun MarketDetailError(
             text = "暂时无法加载商品",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
-        )
-
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         OutlinedButton(onClick = onRetry) {
