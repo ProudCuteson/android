@@ -111,6 +111,7 @@ import top.role.android.feature.banner.BannerRepository
 import top.role.android.feature.space.service.EntityServiceRepository
 import top.role.android.feature.content.picker.ContentPickerRepository
 import top.role.android.feature.browse.pdf.PdfDocumentLoader
+import top.role.android.feature.follow.FollowRepository
 
 
 class AppContainer(
@@ -190,7 +191,6 @@ class AppContainer(
     val database = NoteDatabase.create(
         context = appContext,
     )
-
 
     /*
      * Local Repositories
@@ -410,6 +410,10 @@ class AppContainer(
     )
 
     val spaceDetailRepository = SpaceDetailRepository(
+        convexClient = convexClient,
+    )
+
+    val followRepository = FollowRepository(
         convexClient = convexClient,
     )
 

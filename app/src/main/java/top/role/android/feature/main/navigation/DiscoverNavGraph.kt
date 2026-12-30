@@ -339,6 +339,7 @@ fun NavGraphBuilder.discoverNavGraph(
             onRetry = membershipViewModel::retry,
             onSelectPlan = membershipViewModel::selectPlan,
             onPurchase = membershipViewModel::purchase,
+            onOpenSupport = navController::openSupport,
         )
     }
 
@@ -349,9 +350,7 @@ fun NavGraphBuilder.discoverNavGraph(
      * 1. EntityHeader：开通会员 / 会员中心
      * 2. 点击 member-only Topic / Content：后端 canOpen / lockReason 拦截。
      */
-    /*
- * Space Detail
- */
+
     composable(
         route = SpaceDetailRoute.route,
         arguments = listOf(
@@ -383,10 +382,12 @@ fun NavGraphBuilder.discoverNavGraph(
         val factory = remember(
             spaceId,
             dependencies.spaceDetailRepository,
+            dependencies.followRepository,
         ) {
             SpaceDetailViewModelFactory(
                 spaceId = spaceId,
                 repository = dependencies.spaceDetailRepository,
+                followRepository = dependencies.followRepository,
             )
         }
 
@@ -528,6 +529,8 @@ fun NavGraphBuilder.discoverNavGraph(
 
             onRefreshMarket =
                 spaceViewModel::refreshMarket,
+
+            onToggleFollow = spaceViewModel::toggleFollow,
 
             onRetryDetail =
                 spaceViewModel::retryDetail,

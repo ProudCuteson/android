@@ -661,6 +661,9 @@ fun AppRoot(
                 spaceDetailRepository =
                     appContainer.spaceDetailRepository,
 
+                followRepository =
+                    appContainer.followRepository,
+
                 eventDetailRepository=
                     appContainer.eventDetailRepository,
 

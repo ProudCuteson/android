@@ -19,9 +19,19 @@ data class ContentReportUiState(
 )
 
 class ContentReportViewModel(
-    private val docId: String,
+    private val targetType: MobileReportTargetType,
+    private val targetId: String,
     private val repository: ContentReportRepository,
 ) : ViewModel() {
+
+    constructor(
+        docId: String,
+        repository: ContentReportRepository,
+    ) : this(
+        targetType = MobileReportTargetType.doc,
+        targetId = docId,
+        repository = repository,
+    )
 
     private val _uiState = MutableStateFlow(
         ContentReportUiState(),
@@ -62,8 +72,9 @@ class ContentReportViewModel(
 
         viewModelScope.launch {
             try {
-                val response = repository.createDocReport(
-                    docId = docId,
+                val response = repository.createReport(
+                    targetType = targetType,
+                    targetId = targetId,
                     reason = reason,
                     description = normalizedDescription,
                 )
@@ -97,6 +108,14 @@ class ContentReportViewModel(
         }
     }
 
+    fun reset() {
+        if (_uiState.value.isSubmitting) {
+            return
+        }
+
+        _uiState.value = ContentReportUiState()
+    }
+
     fun clearError() {
         _uiState.update {
             it.copy(errorMessage = null)
@@ -107,9 +126,19 @@ class ContentReportViewModel(
 // MARK: - Factory
 
 class ContentReportViewModelFactory(
-    private val docId: String,
+    private val targetType: MobileReportTargetType,
+    private val targetId: String,
     private val repository: ContentReportRepository,
 ) : ViewModelProvider.Factory {
+
+    constructor(
+        docId: String,
+        repository: ContentReportRepository,
+    ) : this(
+        targetType = MobileReportTargetType.doc,
+        targetId = docId,
+        repository = repository,
+    )
 
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(
@@ -121,7 +150,8 @@ class ContentReportViewModelFactory(
             )
         ) {
             return ContentReportViewModel(
-                docId = docId,
+                targetType = targetType,
+                targetId = targetId,
                 repository = repository,
             ) as T
         }

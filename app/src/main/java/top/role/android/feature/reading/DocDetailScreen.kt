@@ -131,7 +131,6 @@ fun DocDetailScreen(
 
                             ReadingHeader(
                                 doc = doc,
-                                author = detail.author,
                                 space = detail.space,
 
                                 modifier = Modifier.padding(

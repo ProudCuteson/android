@@ -38,6 +38,7 @@ import top.role.android.feature.credit.CreditsRepository
 import top.role.android.feature.space.service.EntityServiceRepository
 import top.role.android.core.asset.AssetUploadService
 import top.role.android.core.data.note.sync.NoteLifecycleOperationService
+import top.role.android.feature.follow.FollowRepository
 
 data class MainNavigationDependencies(
     val activeLocalRoomId: String,
@@ -54,6 +55,7 @@ data class MainNavigationDependencies(
     val topicListRepository: TopicListRepository,
     val contentListRepository: ContentListRepository,
     val spaceDetailRepository: SpaceDetailRepository,
+    val followRepository: FollowRepository,
     val eventDetailRepository: EventDetailRepository,
     val topicDetailRepository: TopicDetailRepository,
     val docDetailRepository: DocDetailRepository,

@@ -34,6 +34,7 @@ fun ContentReportSheet(
         description: String?,
     ) -> Unit,
     onDismiss: () -> Unit,
+    title: String = "举报内容",
 ) {
 
     var selectedReason by remember {
@@ -71,7 +72,7 @@ fun ContentReportSheet(
         ) {
 
             Text(
-                text = "举报内容",
+                text = title,
                 style = MaterialTheme.typography.titleLarge,
             )
 

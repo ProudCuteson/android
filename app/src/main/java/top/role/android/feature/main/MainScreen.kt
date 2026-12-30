@@ -49,6 +49,7 @@ import top.role.android.feature.space.list.SpaceListRepository
 import top.role.android.feature.event.detail.EventDetailRepository
 import top.role.android.feature.discover.topic.TopicListRepository
 import top.role.android.feature.space.detail.SpaceDetailRepository
+import top.role.android.feature.follow.FollowRepository
 import top.role.android.feature.main.navigation.MainNavGraph
 import top.role.android.feature.main.navigation.MainNavigationDependencies
 import top.role.android.feature.reading.DocDetailRepository
@@ -98,6 +99,7 @@ fun MainScreen(
     topicListRepository: TopicListRepository,
     contentListRepository: ContentListRepository,
     spaceDetailRepository: SpaceDetailRepository,
+    followRepository: FollowRepository,
     eventDetailRepository: EventDetailRepository,
     topicDetailRepository: TopicDetailRepository,
     docDetailRepository: DocDetailRepository,
@@ -213,6 +215,7 @@ fun MainScreen(
             topicListRepository,
             contentListRepository,
             spaceDetailRepository,
+            followRepository,
             eventDetailRepository,
             topicDetailRepository,
             docDetailRepository,
@@ -266,6 +269,7 @@ fun MainScreen(
                 topicListRepository = topicListRepository,
                 contentListRepository = contentListRepository,
                 spaceDetailRepository = spaceDetailRepository,
+                followRepository = followRepository,
                 eventDetailRepository = eventDetailRepository,
                 topicDetailRepository = topicDetailRepository,
                 docDetailRepository = docDetailRepository,

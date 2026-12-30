@@ -1,5 +1,8 @@
 package top.role.android.feature.membership
 
+import java.time.Instant
+import java.time.ZoneId
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -14,9 +17,8 @@ import androidx.compose.ui.unit.dp
 
 import top.role.android.core.model.membership.MobileMembershipPlan
 import top.role.android.core.payment.wechatPayDisplayMessage
+import top.role.android.ui.support.SupportSection
 
-import java.time.Instant
-import java.time.ZoneId
 
 @Composable
 fun MembershipScreen(
@@ -24,6 +26,7 @@ fun MembershipScreen(
     onRetry: () -> Unit,
     onSelectPlan: (String) -> Unit,
     onPurchase: () -> Unit,
+    onOpenSupport: (String) -> Unit,
 ) {
     when {
         uiState.loading -> MembershipLoadingState()
@@ -36,6 +39,7 @@ fun MembershipScreen(
             uiState = uiState,
             onSelectPlan = onSelectPlan,
             onPurchase = onPurchase,
+            onOpenSupport = onOpenSupport,
         )
     }
 }
@@ -91,6 +95,7 @@ private fun MembershipContent(
     uiState: MembershipUiState,
     onSelectPlan: (String) -> Unit,
     onPurchase: () -> Unit,
+    onOpenSupport: (String) -> Unit,
 ) {
     val page = uiState.page ?: return
     val space = page.space ?: return
@@ -224,6 +229,7 @@ private fun MembershipContent(
                     else -> "立即开通"
                 },
                 onPurchase = onPurchase,
+                onOpenSupport = onOpenSupport,
             )
         }
 
@@ -433,6 +439,7 @@ private fun MembershipPurchaseBar(
     showWechatUnavailable: Boolean,
     buttonText: String,
     onPurchase: () -> Unit,
+    onOpenSupport: (String) -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -497,6 +504,10 @@ private fun MembershipPurchaseBar(
 
                 Text(buttonText)
             }
+
+            SupportSection(
+                onOpenSupport = onOpenSupport,
+            )
         }
     }
 }

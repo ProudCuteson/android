@@ -8,60 +8,60 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 import coil3.compose.AsyncImage
 
 import top.role.android.core.model.content.MobileDocInfo
 import top.role.android.core.model.content.MobileDocSpaceRef
-import top.role.android.core.model.content.MobileProfileRef
 
 import top.role.android.ui.typography.DocReaderStyle
 import top.role.android.ui.typography.LocalDocReadingTypography
 
-// MARK: - Document Header
-
 /**
  * Doc 阅读页 Header。
  *
- * 文章标题及简介使用 Doc 阅读排版。
- * 作者、空间等业务信息使用 App UI 样式。
+ * 标题及简介使用 Doc 阅读排版。
+ * 发布空间信息使用 App UI 样式。
  */
 @Composable
 fun ReadingHeader(
     doc: MobileDocInfo,
-    author: MobileProfileRef?,
     space: MobileDocSpaceRef?,
     modifier: Modifier = Modifier,
-    onAuthorClick: (() -> Unit)? = null,
     onSpaceClick: (() -> Unit)? = null,
 ) {
-
     val typography = LocalDocReadingTypography.current
 
     Column(
         modifier = modifier.fillMaxWidth(),
     ) {
 
-        // MARK: - Title
+        // Title
 
         Text(
             text = doc.title,
-
             style = typography.documentTitle,
         )
 
-        // MARK: - Description
+        // Description
 
         doc.description
             ?.takeIf { it.isNotBlank() }
@@ -79,134 +79,44 @@ fun ReadingHeader(
                 )
             }
 
-        // MARK: - Meta
+        // Published Space
 
-        if (
-            author != null ||
-            space != null
-        ) {
+        space?.let {
 
-            ReadingMetaRow(
-                author = author,
-
-                space = space,
+            ReadingSpaceRow(
+                space = it,
 
                 modifier = Modifier.padding(
                     top = DocReaderStyle
                         .documentMetaTopSpacing,
                 ),
 
-                onAuthorClick = onAuthorClick,
-
-                onSpaceClick = onSpaceClick,
+                onClick = onSpaceClick,
             )
         }
     }
 }
 
-// MARK: - Document Meta
+// Space Identity
 
 @Composable
-private fun ReadingMetaRow(
-    author: MobileProfileRef?,
-    space: MobileDocSpaceRef?,
+private fun ReadingSpaceRow(
+    space: MobileDocSpaceRef,
     modifier: Modifier = Modifier,
-    onAuthorClick: (() -> Unit)?,
-    onSpaceClick: (() -> Unit)?,
-) {
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-    ) {
-
-        // Author
-
-        author?.let {
-
-            ReadingAuthorRow(
-                author = it,
-
-                onClick = onAuthorClick,
-            )
-        }
-
-        // Space
-
-        space
-            ?.name
-            ?.takeIf { it.isNotBlank() }
-            ?.let { spaceName ->
-
-                Surface(
-                    modifier = Modifier.padding(
-                        top = if (author != null) {
-
-                            DocReaderStyle.spaceTopSpacing
-
-                        } else {
-
-                            0.dp
-                        },
-                    ),
-
-                    shape = MaterialTheme.shapes.small,
-
-                    color = MaterialTheme.colorScheme
-                        .surfaceContainerLow,
-
-                    onClick = {
-                        onSpaceClick?.invoke()
-                    },
-
-                    enabled = onSpaceClick != null,
-                ) {
-
-                    Text(
-                        text = buildString {
-
-                            append("来自 ")
-
-                            append(spaceName)
-
-                            space.number?.let { number ->
-
-                                append(
-                                    "  #${number.toInt()}"
-                                )
-                            }
-                        },
-
-                        modifier = Modifier.padding(
-                            horizontal =
-                                DocReaderStyle
-                                    .spaceHorizontalPadding,
-
-                            vertical =
-                                DocReaderStyle
-                                    .spaceVerticalPadding,
-                        ),
-
-                        style = MaterialTheme.typography
-                            .labelMedium,
-
-                        color = MaterialTheme.colorScheme
-                            .onSurfaceVariant,
-                    )
-                }
-            }
-    }
-}
-
-// MARK: - Author
-
-@Composable
-private fun ReadingAuthorRow(
-    author: MobileProfileRef,
     onClick: (() -> Unit)?,
 ) {
+    val spaceName = space.name
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?: return
 
     Surface(
-        color = Color.Transparent,
+        modifier = modifier.fillMaxWidth(),
+
+        shape = MaterialTheme.shapes.medium,
+
+        color = MaterialTheme.colorScheme
+            .surfaceContainerLow,
 
         onClick = {
             onClick?.invoke()
@@ -214,112 +124,87 @@ private fun ReadingAuthorRow(
 
         enabled = onClick != null,
     ) {
-
         Row(
+            modifier = Modifier.padding(
+                horizontal = 12.dp,
+                vertical = 10.dp,
+            ),
+
             verticalAlignment = Alignment.CenterVertically,
         ) {
 
-            // Avatar
-
-            ReadingAuthorAvatar(
-                author = author,
+            ReadingSpaceAvatar(
+                name = spaceName,
+                avatarUrl = space.avatarUrl,
             )
 
             Spacer(
-                modifier = Modifier.width(
-                    DocReaderStyle.authorAvatarSpacing,
-                ),
+                modifier = Modifier.width(10.dp),
             )
-
-            // Author Info
 
             Column(
                 modifier = Modifier.weight(1f),
             ) {
+                Text(
+                    text = spaceName,
 
-                Row(
-                    verticalAlignment =
-                        Alignment.CenterVertically,
-                ) {
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+
+                    color = MaterialTheme.colorScheme.onSurface,
+
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                space.number?.let { number ->
 
                     Text(
-                        text = author.name,
+                        text = "#${number.toLong()}",
 
-                        style = MaterialTheme.typography
-                            .labelLarge,
+                        modifier = Modifier.padding(top = 2.dp),
+
+                        style = MaterialTheme.typography.labelSmall,
 
                         color = MaterialTheme.colorScheme
-                            .onSurface,
+                            .onSurfaceVariant,
                     )
-
-                    author.number?.let { number ->
-
-                        Text(
-                            text = "#${number.toInt()}",
-
-                            modifier = Modifier.padding(
-                                start = DocReaderStyle
-                                    .authorNumberSpacing,
-                            ),
-
-                            style = MaterialTheme.typography
-                                .labelSmall,
-
-                            color = MaterialTheme.colorScheme
-                                .onSurfaceVariant,
-                        )
-                    }
                 }
+            }
 
-                author.subtitle
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { subtitle ->
-
-                        Text(
-                            text = subtitle,
-
-                            modifier = Modifier.padding(
-                                top = DocReaderStyle
-                                    .authorSubtitleSpacing,
-                            ),
-
-                            style = MaterialTheme.typography
-                                .bodySmall,
-
-                            color = MaterialTheme.colorScheme
-                                .onSurfaceVariant,
-
-                            maxLines = DocReaderStyle
-                                .authorSubtitleMaxLines,
-                        )
-                    }
+            if (onClick != null) {
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
     }
 }
 
-// MARK: - Author Avatar
+// Space Avatar
 
 @Composable
-private fun ReadingAuthorAvatar(
-    author: MobileProfileRef,
+private fun ReadingSpaceAvatar(
+    name: String,
+    avatarUrl: String?,
 ) {
+    val shape = RoundedCornerShape(8.dp)
 
-    val avatarUrl = author.avatarUrl
+    val imageUrl = avatarUrl
         ?.takeIf { it.isNotBlank() }
 
-    if (avatarUrl != null) {
+    if (imageUrl != null) {
 
         AsyncImage(
-            model = avatarUrl,
-
-            contentDescription = author.name,
+            model = imageUrl,
+            contentDescription = name,
 
             modifier = Modifier
-                .size(
-                    DocReaderStyle.authorAvatarSize,
-                )
-                .clip(CircleShape),
+                .size(36.dp)
+                .clip(shape),
 
             contentScale = ContentScale.Crop,
         )
@@ -327,31 +212,25 @@ private fun ReadingAuthorAvatar(
     } else {
 
         Surface(
-            modifier = Modifier.size(
-                DocReaderStyle.authorAvatarSize,
-            ),
+            modifier = Modifier.size(36.dp),
 
-            shape = CircleShape,
+            shape = shape,
 
             color = MaterialTheme.colorScheme
                 .surfaceContainerHigh,
         ) {
-
             Box(
                 contentAlignment = Alignment.Center,
             ) {
-
                 Text(
-                    text = author.name
+                    text = name
                         .firstOrNull()
-                        ?.uppercase()
-                        ?: "U",
+                        ?.uppercase() ?: "S",
 
-                    style = MaterialTheme.typography
-                        .labelLarge,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
 
-                    color = MaterialTheme.colorScheme
-                        .onSurface,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
         }

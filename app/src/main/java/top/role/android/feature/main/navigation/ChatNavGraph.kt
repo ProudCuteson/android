@@ -1,5 +1,6 @@
 package top.role.android.feature.main.navigation
 
+import android.widget.Toast
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -10,6 +11,15 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+
+import top.role.android.core.model.chat.MobileConversationKind
+import top.role.android.feature.reading.report.ContentReportSheet
+import top.role.android.feature.reading.report.ContentReportViewModel
+import top.role.android.feature.reading.report.ContentReportViewModelFactory
+import top.role.android.feature.reading.report.MobileReportTargetType
 
 import top.role.android.app.navigation.ChatConversationRoute
 import top.role.android.app.navigation.ChatFriendsRoute
@@ -23,6 +33,7 @@ import top.role.android.feature.chat.conversation.ChatConversationScreen
 import top.role.android.feature.chat.conversation.ChatConversationViewModel
 import top.role.android.feature.chat.conversation.ChatConversationViewModelFactory
 import top.role.android.feature.chat.conversationlist.ChatConversationListViewModel
+import top.role.android.feature.chat.conversation.ChatReportMemberDialog
 import top.role.android.feature.chat.conversationlist.ChatConversationListViewModelFactory
 import top.role.android.feature.chat.friends.ChatFriendsScreen
 import top.role.android.feature.chat.friends.ChatFriendsViewModel
@@ -146,6 +157,25 @@ fun NavGraphBuilder.chatNavGraph(
             .uiState
             .collectAsStateWithLifecycle()
 
+        var reportTargetUserId by remember(conversationId) {
+            mutableStateOf<String?>(null)
+        }
+
+        val directUserId = state.conversation
+            ?.takeUnless {
+                it.kind == MobileConversationKind.Group
+            }
+            ?.directUser
+            ?.userId
+            ?.takeIf { it.isNotBlank() }
+
+        var reportMemberPickerOpen by remember(conversationId) {
+            mutableStateOf(false)
+        }
+
+        val isGroup =
+            state.conversation?.kind == MobileConversationKind.Group
+
         ChatConversationScreen(
             state = state,
             imagePreviewRepository = dependencies.chatImagePreviewRepository,
@@ -180,7 +210,110 @@ fun NavGraphBuilder.chatNavGraph(
                     )
                 )
             },
+            onReportClick = when {
+                isGroup -> {
+                    {
+                        reportMemberPickerOpen = true
+                    }
+                }
+
+                directUserId != null -> {
+                    {
+                        reportTargetUserId = directUserId
+                    }
+                }
+
+                else -> null
+            },
         )
+
+        // 群聊：选择举报对象
+        if (
+            reportMemberPickerOpen &&
+            isGroup &&
+            dependencies.authState is AuthState.SignedIn
+        ) {
+            AuthStatusContent(
+                authState = dependencies.authState,
+                onLogin = onLogin,
+                onRetry = onRetryAuth,
+                onReSignIn = onReSignIn,
+            ) { currentUserId ->
+
+                ChatReportMemberDialog(
+                    members = state.conversation
+                        ?.members
+                        .orEmpty(),
+
+                    currentUserId = currentUserId,
+
+                    onSelect = { userId ->
+                        reportMemberPickerOpen = false
+                        reportTargetUserId = userId
+                    },
+
+                    onDismiss = {
+                        reportMemberPickerOpen = false
+                    },
+                )
+            }
+        }
+
+        // 单聊 / 群聊：统一举报表单
+        reportTargetUserId?.let { userId ->
+
+            val context = LocalContext.current
+
+            val reportRepository =
+                dependencies.contentEngagement.reportRepository
+
+            val reportFactory = remember(
+                userId,
+                reportRepository,
+            ) {
+                ContentReportViewModelFactory(
+                    targetType = MobileReportTargetType.user,
+                    targetId = userId,
+                    repository = reportRepository,
+                )
+            }
+
+            val reportViewModel: ContentReportViewModel =
+                viewModel(
+                    key = "chat-report:$conversationId:$userId",
+                    factory = reportFactory,
+                )
+
+            val reportState by reportViewModel
+                .uiState
+                .collectAsStateWithLifecycle()
+
+            LaunchedEffect(reportState.isSubmitted) {
+                if (reportState.isSubmitted) {
+
+                    Toast.makeText(
+                        context,
+                        "举报已提交，我们将尽快处理",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+
+                    reportViewModel.reset()
+                    reportTargetUserId = null
+                }
+            }
+
+            ContentReportSheet(
+                title = "举报用户",
+                submitting = reportState.isSubmitting,
+                errorMessage = reportState.errorMessage,
+                onSubmit = reportViewModel::submit,
+                onDismiss = {
+                    reportViewModel.reset()
+                    reportTargetUserId = null
+                },
+            )
+        }
+
     }
 
 

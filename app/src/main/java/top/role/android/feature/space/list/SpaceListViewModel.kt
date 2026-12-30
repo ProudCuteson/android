@@ -80,22 +80,19 @@ class SpaceListViewModel(
                 .onSuccess { result ->
                     _uiState.update { current ->
                         current.copy(
-                            items =
-                                mergeById(
-                                    current.items,
-                                    result.page,
-                                ),
+                            items = mergeById(
+                                current.items,
+                                result.page,
+                            ),
 
                             isLoadingMore = false,
 
-                            isDone =
-                                result.isDone,
+                            isDone = result.isDone,
 
-                            continueCursor =
-                                result.continueCursor
-                                    .takeIf {
-                                        !result.isDone
-                                    },
+                            continueCursor = result.continueCursor
+                                .takeIf {
+                                    !result.isDone
+                                },
 
                             errorMessage = null,
                         )
@@ -107,9 +104,7 @@ class SpaceListViewModel(
                     _uiState.update {
                         it.copy(
                             isLoadingMore = false,
-                            errorMessage =
-                                error.message
-                                    ?: "加载更多失败",
+                            errorMessage = "加载更多失败",
                         )
                     }
                 }

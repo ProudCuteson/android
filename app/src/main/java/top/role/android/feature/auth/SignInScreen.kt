@@ -331,7 +331,7 @@ private fun PhoneOtpStep(
 
     SignInSectionTitle(
         title = "验证码登录",
-        description = "使用手机号接收验证码",
+        description = "验证码委托「速通互联」发送",
     )
 
     Spacer(modifier = Modifier.height(20.dp))

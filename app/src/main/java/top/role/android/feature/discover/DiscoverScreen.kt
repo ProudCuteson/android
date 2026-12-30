@@ -142,13 +142,11 @@ private fun DiscoverContent(
         .filterNot { it.id in featuredIds || it.id in followingIds }
 
     LazyColumn(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(
-                    horizontal =
-                        16.dp,
-                ),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(
+                horizontal = 16.dp,
+            ),
 
         verticalArrangement =
             Arrangement.spacedBy(
@@ -191,49 +189,34 @@ private fun DiscoverContent(
          * 我关注的空间
          */
 
-        if (
-            followingSpaces
-                .isNotEmpty()
+        item(
+            key = "following-header",
         ) {
-            item(
-                key =
-                    "following-header"
-            ) {
-                DiscoverSectionHeader(
-                    title =
-                        "我关注的",
+            DiscoverSectionHeader(
+                title = "关注",
 
-                    onMoreClick = {
-                        onMoreEntities(
-                            SpaceListMode.Following
-                        )
-                    },
-                )
-            }
-
-
-            items(
-                items =
-                    followingSpaces,
-
-                key = {
-                    "following:${it.id}"
+                onMoreClick = {
+                    onMoreEntities(
+                        SpaceListMode.Following
+                    )
                 },
-            ) { item ->
-
-                EntityCard(
-                    item =
-                        item,
-
-                    onClick = {
-                        onEntityClick(
-                            item
-                        )
-                    },
-                )
-            }
+            )
         }
 
+        items(
+            items = followingSpaces,
+            key = {
+                "following:${it.id}"
+            },
+        ) { item ->
+
+            EntityCard(
+                item = item,
+                onClick = {
+                    onEntityClick(item)
+                },
+            )
+        }
 
         /*
          * 最新空间
@@ -244,12 +227,10 @@ private fun DiscoverContent(
                 .isNotEmpty()
         ) {
             item(
-                key =
-                    "latest-header"
+                key = "latest-header"
             ) {
                 DiscoverSectionHeader(
-                    title =
-                        "最新空间",
+                    title = "最新",
 
                     onMoreClick = {
                         onMoreEntities(
@@ -259,29 +240,21 @@ private fun DiscoverContent(
                 )
             }
 
-
             items(
-                items =
-                    latestSpaces,
-
+                items = latestSpaces,
                 key = {
                     "latest:${it.id}"
                 },
             ) { item ->
 
                 EntityCard(
-                    item =
-                        item,
-
+                    item = item,
                     onClick = {
-                        onEntityClick(
-                            item
-                        )
+                        onEntityClick(item)
                     },
                 )
             }
         }
-
 
         /*
          * 话题
@@ -292,41 +265,29 @@ private fun DiscoverContent(
                 .isNotEmpty()
         ) {
             item(
-                key =
-                    "topics-header"
+                key = "topics-header"
             ) {
                 DiscoverSectionHeader(
-                    title =
-                        "话题",
-
-                    onMoreClick =
-                        onMoreTopics,
+                    title = "话题",
+                    onMoreClick = onMoreTopics,
                 )
             }
 
-
             items(
-                items =
-                    page.topics,
-
+                items = page.topics,
                 key = {
                     "topic:${it.publishId}:${it.id}"
                 },
             ) { item ->
 
                 TopicCard(
-                    item =
-                        item,
-
+                    item = item,
                     onClick = {
-                        onTopicClick(
-                            item
-                        )
+                        onTopicClick(item)
                     },
                 )
             }
         }
-
 
         /*
          * 最新内容
@@ -337,51 +298,37 @@ private fun DiscoverContent(
                 .isNotEmpty()
         ) {
             item(
-                key =
-                    "docs-header"
+                key = "docs-header"
             ) {
                 DiscoverSectionHeader(
-                    title =
-                        "最新内容",
-
-                    onMoreClick =
-                        onMoreContent,
+                    title = "最新内容",
+                    onMoreClick = onMoreContent,
                 )
             }
 
-
             items(
-                items =
-                    page.contents,
-
+                items = page.contents,
                 key = {
                     "content:${it.type}:${it.publishId}:${it.id}"
                 },
             ) { item ->
 
                 PublishedCard(
-                    item =
-                        item,
-
+                    item = item,
                     onClick = {
-                        onDocClick(
-                            item
-                        )
+                        onDocClick(item)
                     },
                 )
             }
         }
 
-
         item(
-            key =
-                "bottom-space"
+            key = "bottom-space"
         ) {
             Spacer(
-                modifier =
-                    Modifier.height(
-                        24.dp
-                    ),
+                modifier = Modifier.height(
+                    24.dp
+                ),
             )
         }
     }
@@ -391,14 +338,9 @@ private fun DiscoverContent(
 @Composable
 private fun DiscoverLoading() {
     Column(
-        modifier =
-            Modifier.fillMaxSize(),
-
-        horizontalAlignment =
-            Alignment.CenterHorizontally,
-
-        verticalArrangement =
-            Arrangement.Center,
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
         CircularProgressIndicator()
     }
@@ -409,50 +351,23 @@ private fun DiscoverError(
     message: String,
 ) {
     Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(
-                    24.dp
-                ),
-
-        verticalArrangement =
-            Arrangement.Center,
-
-        horizontalAlignment =
-            Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
 
         Text(
-            text =
-                "发现内容加载失败",
-
-            style =
-                MaterialTheme
-                    .typography
-                    .titleMedium,
+            text =  "发现内容加载失败",
+            style = MaterialTheme.typography.titleMedium,
         )
 
-
         Text(
-            text =
-                message,
-
-            modifier =
-                Modifier.padding(
-                    top =
-                        8.dp,
-                ),
-
-            style =
-                MaterialTheme
-                    .typography
-                    .bodyMedium,
-
-            color =
-                MaterialTheme
-                    .colorScheme
-                    .onSurfaceVariant,
+            text = message,
+            modifier = Modifier.padding(
+                top = 8.dp,
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -461,24 +376,14 @@ private fun DiscoverError(
 @Composable
 private fun DiscoverEmpty() {
     Column(
-        modifier =
-            Modifier.fillMaxSize(),
-
-        verticalArrangement =
-            Arrangement.Center,
-
-        horizontalAlignment =
-            Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
 
         Text(
-            text =
-                "暂无发现内容",
-
-            color =
-                MaterialTheme
-                    .colorScheme
-                    .onSurfaceVariant,
+            text = "暂无发现内容",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

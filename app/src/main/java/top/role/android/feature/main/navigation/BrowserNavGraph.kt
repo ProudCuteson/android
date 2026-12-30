@@ -7,6 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 
 import top.role.android.app.navigation.InAppBrowserRoute
+import top.role.android.ui.support.SupportConfig
 import top.role.android.feature.browse.InAppBrowserScreen
 
 fun NavGraphBuilder.inAppBrowserNavGraph(
@@ -37,9 +38,25 @@ fun NavGraphBuilder.inAppBrowserNavGraph(
         InAppBrowserScreen(
             title = title,
             url = url,
+            interactive = SupportConfig.isSupportUrl(url),
             onBack = {
                 navController.popBackStack()
             },
         )
     }
+}
+
+// Help & Support
+
+fun NavHostController.openSupport(
+    url: String = SupportConfig.URL,
+) {
+    if (!SupportConfig.isSupportUrl(url)) return
+
+    navigate(
+        InAppBrowserRoute.create(
+            title = "帮助与客服",
+            url = url,
+        )
+    )
 }

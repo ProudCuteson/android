@@ -10,11 +10,14 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.update
 
 import top.role.android.core.model.market.MobileMarketCard
 import top.role.android.core.model.space.MobileSpaceDetailResponse
 import top.role.android.core.model.space.MobileSpacePublishedItem
 import top.role.android.core.model.space.SpaceContentType
+import top.role.android.feature.follow.FollowRepository
+import top.role.android.feature.follow.MobileFollowTargetType
 
 // Space Detail State
 
@@ -23,6 +26,9 @@ data class SpaceDetailUiState(
 
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
+
+    val isFollowPending: Boolean = false,
+    val followError: String? = null,
 )
 
 // 分页列表状态
@@ -50,6 +56,7 @@ private data class SpacePageResult<T>(
 class SpaceDetailViewModel(
     private val spaceId: String,
     private val repository: SpaceDetailRepository,
+    private val followRepository: FollowRepository,
 ) : ViewModel() {
 
     // Space Detail
@@ -128,8 +135,13 @@ class SpaceDetailViewModel(
     private fun observeDetail() {
         detailJob?.cancel()
 
-        _detailState.value =
-            SpaceDetailUiState()
+        _detailState.update {
+            it.copy(
+                detail = null,
+                isLoading = true,
+                errorMessage = null,
+            )
+        }
 
         detailJob = viewModelScope.launch {
             try {
@@ -141,10 +153,9 @@ class SpaceDetailViewModel(
 
                         val response = result.getOrThrow()
 
-                        _detailState.value =
-                            SpaceDetailUiState(
+                        _detailState.update {
+                            it.copy(
                                 detail = response,
-
                                 isLoading = false,
 
                                 errorMessage =
@@ -152,16 +163,22 @@ class SpaceDetailViewModel(
                                     else response.code
                                         ?: "加载空间失败",
                             )
+                        }
                     }
+
             } catch (error: CancellationException) {
                 throw error
+
             } catch (error: Exception) {
-                _detailState.value =
-                    SpaceDetailUiState(
+
+                _detailState.update {
+                    it.copy(
+                        detail = null,
                         isLoading = false,
                         errorMessage =
                             error.message ?: "加载空间失败",
                     )
+                }
             }
         }
     }
@@ -369,11 +386,81 @@ class SpaceDetailViewModel(
 
         return result.values.toList()
     }
+
+    fun toggleFollow() {
+        val current = _detailState.value
+
+        val space = current.detail?.space
+            ?: return
+
+        if (current.isFollowPending) {
+            return
+        }
+
+        val followed = !space.following
+
+        _detailState.update {
+            it.copy(
+                isFollowPending = true,
+                followError = null,
+            )
+        }
+
+        viewModelScope.launch {
+            try {
+                val response = followRepository.setFollow(
+                    targetType = MobileFollowTargetType.space,
+                    targetId = space.spaceId,
+                    followed = followed,
+                )
+
+                if (response.ok && response.followed != null) {
+
+                    _detailState.update { state ->
+                        state.copy(
+                            detail = state.detail?.let { detail ->
+                                detail.copy(
+                                    space = detail.space?.copy(
+                                        following = response.followed,
+                                    ),
+                                )
+                            },
+                        )
+                    }
+
+                } else {
+
+                    _detailState.update {
+                        it.copy(
+                            followError = "关注操作失败，请稍后重试。",
+                        )
+                    }
+                }
+
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _detailState.update {
+                    it.copy(
+                        followError = "关注操作失败，请稍后重试。",
+                    )
+                }
+            } finally {
+                _detailState.update {
+                    it.copy(
+                        isFollowPending = false,
+                    )
+                }
+            }
+        }
+    }
+
 }
 
 class SpaceDetailViewModelFactory(
     private val spaceId: String,
     private val repository: SpaceDetailRepository,
+    private val followRepository: FollowRepository,
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
@@ -388,6 +475,7 @@ class SpaceDetailViewModelFactory(
             return SpaceDetailViewModel(
                 spaceId = spaceId,
                 repository = repository,
+                followRepository = followRepository,
             ) as T
         }
 

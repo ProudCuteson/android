@@ -279,6 +279,7 @@ fun NavGraphBuilder.marketNavGraph(
 
             onLoadMore = marketOrderListViewModel::loadMore,
             onRetry = marketOrderListViewModel::retry,
+            onOpenSupport = navController::openSupport,
         )
     }
 

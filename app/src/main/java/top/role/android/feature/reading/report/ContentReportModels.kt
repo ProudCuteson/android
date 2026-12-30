@@ -5,6 +5,13 @@ import kotlinx.serialization.Serializable
 // MARK: - Report Reason
 
 @Serializable
+enum class MobileReportTargetType {
+    doc,
+    space,
+    user,
+}
+
+@Serializable
 enum class MobileReportReason(
     val title: String,
 ) {
@@ -43,6 +50,12 @@ data class MobileCreateReportResponse(
 
             "CANNOT_REPORT_OWN_CONTENT" ->
                 "不能举报自己发布的内容。"
+
+            "USER_NOT_FOUND" ->
+                "该用户不存在。"
+
+            "CANNOT_REPORT_SELF" ->
+                "不能举报自己。"
 
             else ->
                 "举报提交失败，请稍后重试。"

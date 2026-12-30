@@ -107,8 +107,6 @@ fun MainNavGraph(
         accountNavGraph(
             navController = navController,
             dependencies = dependencies,
-            onLogin = onLogin,
-            onRetryAuth = onRetryAuth,
             onRestoreAuth = onRestoreAuth,
             onReSignIn = onReSignIn,
             onSignOut = onSignOut,

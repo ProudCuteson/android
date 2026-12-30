@@ -9,7 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 
@@ -31,12 +32,16 @@ import top.role.android.core.model.space.MobileSpaceViewer
 import top.role.android.core.ui.imageviewer.PreviewableImage
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun SpaceDetailHeader(
     space: MobileSpaceDetail,
     viewer: MobileSpaceViewer,
     modifier: Modifier = Modifier,
     onMembershipClick: () -> Unit = {},
     onServiceClick: () -> Unit = {},
+    isFollowPending: Boolean,
+    followError: String?,
+    onToggleFollow: () -> Unit,
 ) {
     Column(
         modifier = modifier
@@ -49,6 +54,15 @@ fun SpaceDetailHeader(
         SpaceIdentityRow(
             space = space,
         )
+
+        followError?.let { message ->
+            Text(
+                text = message,
+                modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
 
         space.description
             ?.takeIf { it.isNotBlank() }
@@ -95,41 +109,68 @@ fun SpaceDetailHeader(
             space.membershipEnabled &&
                     (viewer.isManager || viewer.isMember)
 
-        if (showMembershipButton || showServiceButton) {
-            Row(
-                modifier = Modifier.padding(top = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (showMembershipButton) {
-                    OutlinedButton(
-                        onClick = onMembershipClick,
-                    ) {
-                        Text(
-                            text = if (viewer.isMember) {
-                                "会员中心"
-                            } else {
-                                "开通会员"
-                            },
-                        )
-                    }
-                }
+// Space Actions
 
-                if (showServiceButton) {
-                    OutlinedButton(
-                        onClick = onServiceClick,
-                    ) {
-                        Text(
-                            text = if (viewer.isManager) {
-                                "服务管理"
-                            } else {
-                                "专属服务"
-                            },
-                        )
-                    }
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp),
+
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+
+            OutlinedButton(
+                onClick = onToggleFollow,
+                enabled = !isFollowPending,
+            ) {
+                Text(
+                    text = when {
+                        isFollowPending -> "处理中"
+                        space.following -> "已关注"
+                        else -> "关注"
+                    },
+                )
+            }
+
+            if (showMembershipButton) {
+                OutlinedButton(
+                    onClick = onMembershipClick,
+                ) {
+                    Text(
+                        text = if (viewer.isMember) {
+                            "会员中心"
+                        } else {
+                            "开通会员"
+                        },
+                    )
+                }
+            }
+
+            if (showServiceButton) {
+                OutlinedButton(
+                    onClick = onServiceClick,
+                ) {
+                    Text(
+                        text = if (viewer.isManager) {
+                            "服务管理"
+                        } else {
+                            "专属服务"
+                        },
+                    )
                 }
             }
         }
+
+        followError?.let { message ->
+            Text(
+                text = message,
+                modifier = Modifier.padding(top = 6.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+
     }
 }
 

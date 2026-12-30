@@ -30,6 +30,10 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +66,7 @@ fun ChatConversationScreen(
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     onGroupSettingsClick: (String) -> Unit,
+    onReportClick: (() -> Unit)? = null,
 ) {
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -115,6 +120,7 @@ fun ChatConversationScreen(
                 onDeleteMessageForMe =onDeleteMessageForMe,
                 onLoadMore = onLoadMore,
                 onGroupSettingsClick = onGroupSettingsClick,
+                onReportClick = onReportClick,
             )
         }
     }
@@ -137,6 +143,7 @@ private fun ChatConversationContent(
     onDeleteMessageForMe: (MobileChatMessage) -> Unit,
     onLoadMore: () -> Unit,
     onGroupSettingsClick: (String) -> Unit,
+    onReportClick: (() -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
 
@@ -180,6 +187,7 @@ private fun ChatConversationContent(
             conversation = conversation,
             onBack = onBack,
             onGroupSettingsClick = onGroupSettingsClick,
+            onReportClick = onReportClick,
         )
 
         HorizontalDivider()
@@ -329,8 +337,13 @@ private fun ChatConversationTopBar(
     MobileConversationDetail,
     onBack: () -> Unit,
     onGroupSettingsClick: (String) -> Unit,
+    onReportClick: (() -> Unit)?,
 ) {
     val isGroup = conversation.kind == MobileConversationKind.Group
+
+    var menuExpanded by remember(conversation.conversationId) {
+        mutableStateOf(false)
+    }
 
     TopAppBar(
         navigationIcon = {
@@ -379,6 +392,50 @@ private fun ChatConversationTopBar(
                         imageVector = Icons.Outlined.Groups,
                         contentDescription = "群聊信息",
                     )
+                }
+            }
+
+            if (onReportClick != null) {
+                Box {
+                    IconButton(
+                        onClick = {
+                            menuExpanded = true
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.MoreVert,
+                            contentDescription = "更多操作",
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = {
+                            menuExpanded = false
+                        },
+                    ) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    if (isGroup) {
+                                        "举报群成员"
+                                    } else {
+                                        "举报用户"
+                                    }
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Flag,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onReportClick()
+                            },
+                        )
+                    }
                 }
             }
         },

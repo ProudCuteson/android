@@ -59,6 +59,8 @@ fun SpaceDetailScreen(
     onLoadMoreMarket: () -> Unit,
     onRefreshMarket: () -> Unit,
 
+    onToggleFollow: () -> Unit,
+
     onRetryDetail: () -> Unit,
 ) {
     val detail = detailState.detail
@@ -99,6 +101,10 @@ fun SpaceDetailScreen(
                     SpaceDetailHeader(
                         space = space,
                         viewer = viewer,
+
+                        isFollowPending = detailState.isFollowPending,
+                        followError = detailState.followError,
+                        onToggleFollow = onToggleFollow,
 
                         onMembershipClick = {
                             onMembershipClick(space.spaceId)

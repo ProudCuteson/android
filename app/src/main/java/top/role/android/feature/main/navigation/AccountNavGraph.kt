@@ -30,8 +30,6 @@ fun NavGraphBuilder.accountNavGraph(
     navController: NavHostController,
     dependencies: MainNavigationDependencies,
     onRestoreAuth: suspend () -> Boolean,
-    onLogin: () -> Unit,
-    onRetryAuth: () -> Unit,
     onReSignIn: () -> Unit,
     onSignOut: () -> Unit,
 ) {
@@ -124,6 +122,7 @@ fun NavGraphBuilder.accountNavGraph(
             onLogin = onReSignIn,
             onRetryAuth = onReSignIn,
             onReSignIn = onReSignIn,
+            onOpenSupport = navController::openSupport,
         )
 
     }

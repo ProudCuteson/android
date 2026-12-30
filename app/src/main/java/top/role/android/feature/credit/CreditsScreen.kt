@@ -22,6 +22,7 @@ import top.role.android.core.model.account.MobileCustomCreditPurchaseOption
 import top.role.android.core.model.account.MobileRecentCreditPurchase
 import top.role.android.core.payment.wechatPayDisplayMessage
 import top.role.android.ui.auth.AuthStatusContent
+import top.role.android.ui.support.SupportSection
 
 // ============================================================
 // Screen
@@ -34,6 +35,7 @@ fun CreditsScreen(
     onLogin: () -> Unit,
     onRetryAuth: () -> Unit,
     onReSignIn: () -> Unit,
+    onOpenSupport: (String) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -54,6 +56,7 @@ fun CreditsScreen(
             onPurchasePack = viewModel::purchaseFixedPack,
             onPurchaseCustom = viewModel::purchaseCustomPack,
             onContinuePurchase = viewModel::continuePurchase,
+            onOpenSupport = onOpenSupport,
         )
     }
 }
@@ -65,6 +68,7 @@ private fun CreditsScreenContent(
     onPurchasePack: (MobileCreditPurchaseOption) -> Unit,
     onPurchaseCustom: () -> Unit,
     onContinuePurchase: (MobileRecentCreditPurchase) -> Unit,
+    onOpenSupport: (String) -> Unit,
 ) {
     when {
         state.loading -> CreditsLoadingState()
@@ -79,6 +83,7 @@ private fun CreditsScreenContent(
             onPurchasePack = onPurchasePack,
             onPurchaseCustom = onPurchaseCustom,
             onContinuePurchase = onContinuePurchase,
+            onOpenSupport = onOpenSupport,
         )
     }
 }
@@ -142,11 +147,11 @@ private fun CreditsContent(
     onPurchasePack: (MobileCreditPurchaseOption) -> Unit,
     onPurchaseCustom: () -> Unit,
     onContinuePurchase: (MobileRecentCreditPurchase) -> Unit,
+    onOpenSupport: (String) -> Unit,
 ) {
-    val purchaseInProgress =
-        state.purchasingPackKey != null ||
-                state.paying ||
-                state.confirming
+    val purchaseInProgress = state.purchasingPackKey != null ||
+        state.paying ||
+        state.confirming
 
     val purchaseEnabled =
         !purchaseInProgress &&
@@ -251,6 +256,15 @@ private fun CreditsContent(
                 }
             }
         }
+
+        SupportSection(
+            modifier = Modifier.padding(
+                horizontal = 16.dp,
+                vertical = 8.dp,
+            ),
+            onOpenSupport = onOpenSupport,
+        )
+
     }
 }
 

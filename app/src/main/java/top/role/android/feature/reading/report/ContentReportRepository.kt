@@ -11,10 +11,9 @@ class ContentReportRepository(
             "mobile/native/account/review:createReportMobile"
     }
 
-    // MARK: - Create Doc Report
-
-    suspend fun createDocReport(
-        docId: String,
+    suspend fun createReport(
+        targetType: MobileReportTargetType,
+        targetId: String,
         reason: MobileReportReason,
         description: String?,
     ): MobileCreateReportResponse {
@@ -24,9 +23,8 @@ class ContentReportRepository(
             ?.takeIf { it.isNotEmpty() }
 
         val args = buildMap<String, Any?> {
-
-            put("targetType", "doc")
-            put("targetId", docId)
+            put("targetType", targetType.name)
+            put("targetId", targetId)
             put("reason", reason.name)
 
             normalizedDescription?.let {
@@ -37,6 +35,32 @@ class ContentReportRepository(
         return convex.mutation(
             name = CREATE_REPORT_PATH,
             args = args,
+        )
+    }
+
+    suspend fun createDocReport(
+        docId: String,
+        reason: MobileReportReason,
+        description: String?,
+    ): MobileCreateReportResponse {
+        return createReport(
+            targetType = MobileReportTargetType.doc,
+            targetId = docId,
+            reason = reason,
+            description = description,
+        )
+    }
+
+    suspend fun createUserReport(
+        userId: String,
+        reason: MobileReportReason,
+        description: String?,
+    ): MobileCreateReportResponse {
+        return createReport(
+            targetType = MobileReportTargetType.user,
+            targetId = userId,
+            reason = reason,
+            description = description,
         )
     }
 }
